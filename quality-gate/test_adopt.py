@@ -1246,7 +1246,12 @@ class AdoptionContracts(unittest.TestCase):
         path = self.root / "gate.py"
         path.write_text(adopt.emit_gate_py({}, None, vite))
         commands = runpy.run_path(str(path))["COMMANDS"]
+        self.assertNotIn("tsgo", " ".join(commands["verify"]))
         self.assertNotIn("tsc", " ".join(commands["test"] + commands["build"]))
+        self.assertEqual(commands["verify"], [
+            "cd . && test -f bun.lock && ./node_modules/.bin/oxfmt --check ./src",
+            "cd . && test -f bun.lock && ./node_modules/.bin/oxlint --deny-warnings ./src",
+        ])
         self.assertIn("vite build", " ".join(commands["build"]))
 
     def test_typescript_vite_preserves_typechecks(self):
@@ -1258,7 +1263,10 @@ class AdoptionContracts(unittest.TestCase):
         path = self.root / "gate.py"
         path.write_text(adopt.emit_gate_py({}, None, adopt.detect_vite(str(self.root))))
         commands = runpy.run_path(str(path))["COMMANDS"]
-        self.assertIn("--cwd web tsc --noEmit", " ".join(commands["test"]))
+        self.assertIn("cd web && test -f bun.lock && ./node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+                      commands["verify"])
+        self.assertIn("--cwd web test", " ".join(commands["test"]))
+        self.assertIn("cd web && bun --no-env-file install --frozen-lockfile --ignore-scripts", commands["install"])
         self.assertIn("--cwd web tsc -b", " ".join(commands["build"]))
 
     def test_failed_build_prevents_browser_execution(self):

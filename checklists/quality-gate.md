@@ -15,7 +15,8 @@ The six steps, as `python3 gate.py ...`, Make targets, or an equivalent the proj
 - [ ] `install` refuses a missing lockfile and installs frozen with lifecycle scripts denied
 - [ ] `test-e2e-install` provisions the browser dependencies for the declared platform when browser checks apply
 - [ ] `verify` checks module integrity, diff hygiene and pinned tool versions
-- [ ] `test` runs the complete native suite (backend, production typecheck, frontend)
+- [ ] Bun package checks use locked local Oxfmt in check mode, Oxlint without fixes and Microsoft tsgo without emit for applicable production TS projects, or reviewed native equivalents
+- [ ] `test` runs the complete native behavioral suite; static checks do not replace backend or frontend tests
 - [ ] `build` produces the real production artifacts
 - [ ] `test-e2e` builds once and runs the established browser suites
 - [ ] No step was excluded or `|| true`'d to manufacture green

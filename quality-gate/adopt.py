@@ -511,7 +511,7 @@ if __name__ == "__main__":
 '''
 
 
-def emit_gate_py(found, pw, vite):
+def emit_gate_py(found, pw, vite, root_typescript=None):
     env, lockfiles, pins, build_dirs = {}, [], [], []
     commands = {"install": [], "verify": [], "test": [], "build": [],
                 "test-e2e-install": [], "test-e2e": []}
@@ -525,10 +525,25 @@ def emit_gate_py(found, pw, vite):
                 commands[key] += ["echo Configure Python dependency installation for this project before running install && exit 1"]
             else:
                 commands[key] += a.get(key, [])
+    # Only package owners selected by the Bun marker rule get these checks.
+    # A literal binary path cannot resolve a same-named script or global CLI.
+    owners = {}
+    if "bun" in found and root_typescript is not None:
+        owners["."] = root_typescript
+    if vite:
+        owners[vite["dir"] or "."] = vite.get("typescript", False)
+    for owner, typescript in owners.items():
+        directory = shlex.quote(owner)
+        if owner != ".":
+            lockfiles.append(os.path.join(owner, "bun.lock"))
+            commands["install"].append("cd %s && bun --no-env-file install --frozen-lockfile --ignore-scripts" % directory)
+        local = "cd %s && test -f bun.lock && ./node_modules/.bin/" % directory
+        commands["verify"].extend([local + "oxfmt --check ./src", local + "oxlint --deny-warnings ./src"])
+        if typescript:
+            commands["verify"].append(local + "tsgo --noEmit -p tsconfig.json")
     if vite:
         d = vite["dir"] or "."
         if vite.get("typescript", False):
-            commands["test"] += ["bun --no-env-file run --bun --cwd %s tsc --noEmit" % d]
             commands["build"] += ["bun --no-env-file run --bun --cwd %s tsc -b" % d]
         commands["test"] += ["bun --no-env-file run --bun --cwd %s test" % d]
         commands["build"] += ["bun --no-env-file run --bun --cwd %s vite build" % d]
@@ -955,7 +970,10 @@ def main(argv):
         missing_targets = [] if has_gate_py else mf[1]
     else:
         with open(os.path.join(target, "gate.py"), "w") as fh:
-            fh.write(emit_gate_py(found, bun_pw, bun_vite))
+            root_typescript = None
+            if "bun" in found and os.path.isfile(os.path.join(target, "package.json")):
+                root_typescript = os.path.isfile(os.path.join(target, "tsconfig.json"))
+            fh.write(emit_gate_py(found, bun_pw, bun_vite, root_typescript))
         installed.append("gate.py(generated:%s)" % "+".join(sorted(found)))
         missing_targets = []
 
@@ -978,6 +996,11 @@ def main(argv):
             installed.append(os.path.relpath(dest, target) + "(template)")
 
     steps = []
+    if bun_vite or ("bun" in found and os.path.isfile(os.path.join(target, "package.json"))):
+        steps.append("In each selected Bun package, review the ./src format/lint scope against owned sources, "
+                     "excluding generated outputs and other package owners. Lock oxfmt, oxlint and, for "
+                     "tsconfig.json, @typescript/native-preview (tsgo) before frozen installation. Review "
+                     "tsgo project coverage; retain native test, emit and build commands separately.")
     if (vite and not bun_vite) or (pw and not bun_pw):
         steps.append("Detected JavaScript configuration requires an explicit native plan. "
                      "Inspect its owning directory, manager policy and documented commands; "

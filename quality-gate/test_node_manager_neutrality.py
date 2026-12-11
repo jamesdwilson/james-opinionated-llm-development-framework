@@ -120,6 +120,8 @@ class NodeManagerNeutrality(unittest.TestCase):
             self.assertEqual(self.snapshot(target)[name], value)
         source = (target / 'gate.py').read_text()
         self.assertNotIn('bun ', source)
+        for tool in ('oxfmt', 'oxlint', 'tsgo'):
+            self.assertNotIn(tool, source)
         self.assertIn('python3 -m pytest -q', source)
         self.assertFalse((target / 'env-isolation.test.ts').exists())
         first = self.snapshot(target)
@@ -158,6 +160,27 @@ class NodeManagerNeutrality(unittest.TestCase):
         source = (target / 'gate.py').read_text()
         self.assertIn('bun --no-env-file install', source)
         self.assertNotIn('--cwd frontend', source)
+        self.assertNotIn('cd frontend', source)
+        self.assertIn('./node_modules/.bin/oxfmt --check ./src', source)
+
+    def test_non_vite_root_checks_need_local_tools_not_scripts_or_path(self):
+        target = self.project('root-ts', 'bun@1', ['bun.lock'])
+        (target / 'tsconfig.json').write_text('{}')
+        (target / 'src').mkdir()
+        with mock.patch.object(adopt.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)), \
+             mock.patch.object(adopt.shutil, 'which', return_value=None), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(adopt.main(['adopt.py', 'install', str(target)]), 0)
+        tree = ast.parse((target / 'gate.py').read_bytes())
+        commands = ast.literal_eval(next(n.value for n in tree.body if isinstance(n, ast.Assign)
+                                         and n.targets[0].id == 'COMMANDS'))
+        checks = commands['verify']
+        self.assertEqual(len(checks), 3)
+        for tool, check in zip(('oxfmt', 'oxlint', 'tsgo'), checks):
+            self.assertIn('./node_modules/.bin/' + tool + ' ', check)
+            self.assertNotEqual(subprocess.run(check, shell=True, cwd=target, capture_output=True).returncode, 0)
+        self.assertNotIn('vite', str(commands['build']))
+        self.assertIn('exit 1', str(commands['test']))  # diagnostics cannot satisfy native test coverage
 
     def test_nested_browser_config_keeps_intervening_native_owner(self):
         for index, (declaration, lock, _) in enumerate(NATIVE + [('unknown@1', None, '')]):
