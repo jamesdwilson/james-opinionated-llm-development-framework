@@ -916,8 +916,9 @@ def main(argv):
         gaps += 0 if (vite and vite["env_isolated"]) else (1 if vite else 0)
         gaps += 0 if dev == "present" else 1
         if gaps == 0:
-            print("verdict: gate shape present. Run the acceptance gate (fresh checkout chain, "
-                  "start/restart smoke, one bounded review) before claiming qualification.")
+            print("verdict: gate shape present. Run the change acceptance checks (fresh checkout chain, "
+                  "start/restart smoke, one bounded review) before claiming qualification; "
+                  "file readiness alone is not acceptance.")
         else:
             print("verdict: %d gap group(s)." % gaps)
             print("Review remaining applicability, declarations and safety in the adoption map; "
@@ -1036,7 +1037,7 @@ def main(argv):
                  "start the documented dev services on synthetic data, exercise one ordinary journey, "
                  "stop normally, restart, confirm identical persisted state, then confirm every owned "
                  "service and port closes.")
-    steps.append("Run the acceptance gate from a fresh checkout (no copied dependencies, build output "
+    steps.append("Run the change acceptance chain from a fresh checkout (no copied dependencies, build output "
                  "or runtime state): `python3 gate.py install && python3 gate.py test-e2e-install "
                  "&& python3 gate.py verify && python3 gate.py test && python3 gate.py test-e2e` "
                  "(or your Makefile equivalent), then the smoke, then one bounded independent review "

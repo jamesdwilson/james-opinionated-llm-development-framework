@@ -2187,5 +2187,50 @@ class ReactUnknownSectionR1(unittest.TestCase):
         self.assertNotIn(self.absence, result.stdout)
 
 
+class TemplateAlignmentContracts(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="template-alignment-")
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+
+    def run_adopt(self, *args):
+        output = io.StringIO()
+        with mock.patch.object(
+            adopt.subprocess, "run",
+            return_value=subprocess.CompletedProcess(args=[], returncode=0, stdout="true\n", stderr=""),
+        ), contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            result = adopt.main(["adopt.py", *args])
+        self.assertEqual(result, 0, output.getvalue())
+        return output.getvalue()
+
+    def test_audit_verdict_separates_file_readiness_from_change_acceptance(self):
+        (self.root / "go.mod").write_text("module example.invalid/synthetic\n")
+        (self.root / "gate.py").write_text("# owner gate\n")
+        (self.root / "Makefile").write_text("dev:\n\tfalse # never execute\n")
+        text = self.run_adopt("audit", str(self.root))
+        self.assertIn("verdict: gate shape present", text)
+        self.assertNotIn("acceptance gate", text)
+        self.assertIn("change acceptance", text)
+
+    def test_generated_gate_doc_separates_file_readiness_from_change_acceptance(self):
+        (self.root / "pyproject.toml").write_text("[project]\nname = 'synthetic'\n")
+        self.run_adopt("install", str(self.root))
+        guide = (self.root / "GATE.md").read_text(encoding="utf-8")
+        self.assertNotIn("acceptance gate", guide)
+        self.assertIn("change acceptance", guide)
+
+    def test_ci_actions_are_sha_pinned_and_env_template_has_no_tautology(self):
+        templates = Path(__file__).with_name("templates")
+        workflow = (templates / "native.yml").read_text(encoding="utf-8")
+        uses = [line.split("uses:", 1)[1].strip() for line in workflow.splitlines() if "uses:" in line]
+        self.assertEqual(len(uses), 5)
+        for action in uses:
+            with self.subTest(action=action):
+                self.assertRegex(action, r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
+        env_test = (templates / "env-isolation.test.ts").read_text(encoding="utf-8")
+        self.assertIn("from 'vitest'", env_test)
+        self.assertNotIn("expect(true).toBe(true)", env_test)
+
+
 if __name__ == "__main__":
     unittest.main()
