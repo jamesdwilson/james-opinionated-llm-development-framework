@@ -32,11 +32,13 @@ Stakeholder intent and field experience can justify an explicit engineering rule
 
 ## Requirements
 
-Give each material requirement a stable ID. Use the applicable authority and project vocabulary. Point code and tests back to those IDs with a comment or docstring line `Refs: R-001` (optionally with the stack role, e.g. `Refs: R-001, P-04`), and end ticket-linked commit messages with `Refs: R-001`. Keep the ID stable when wording changes so links do not rot.
+Give each material requirement a stable ID. Use the applicable authority and project vocabulary. Put `<a id="r-001"></a>` before the ID in its table cell so `docs/PROJECT_BRIEF.md#r-001` jumps straight to the row on GitHub. Point code and tests back to those IDs with a comment or docstring line `Refs: R-001` (optionally with the stack role, e.g. `Refs: R-001, P-04`), and end ticket-linked commit messages with `Refs: R-001`.
+
+Use distinct prefixes so IDs never collide: `R-` requirement, `J-` journey, `Q-` quality attribute, `AC-` acceptance claim (in `VERIFICATION.md`), `V-` verification row, and `P-` stack role (defined by the playbook). Keep the ID stable when wording changes, and never delete or recycle a retired ID: mark it `superseded by R-014` or `withdrawn` so older commits and `Refs:` links still resolve.
 
 | ID | Requirement | Rationale or authority | Acceptance condition | BDD and evidence links |
 |---|---|---|---|---|
-| R-001 | `<observable behaviour, quality, or constraint>` | `<stakeholder, standard, policy, contract, or technical source>` | `<condition that can be evaluated>` | `<journey and verification IDs>` |
+| <a id="r-001"></a>R-001 | `<observable behaviour, quality, or constraint>` | `<stakeholder, standard, policy, contract, or technical source>` | `<condition that can be evaluated>` | `<journey and verification IDs>` |
 
 ## Assumptions, risks, and decisions
 

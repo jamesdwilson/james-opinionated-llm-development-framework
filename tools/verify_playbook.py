@@ -6,6 +6,8 @@ Refs: P-03, P-10 (STACK.md)
 
 from __future__ import annotations
 
+import argparse
+from dataclasses import dataclass, field
 import json
 import re
 import subprocess
@@ -19,11 +21,19 @@ LEDGER = ROOT / "research" / "sources.json"
 CITATION_RE = re.compile(r"\[\[(\d+)\]\]\((https?://[^)]+)\)")
 PLAIN_NUMBER_RE = re.compile(r"(?<!\[)\[(\d+)\](?!\])")
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-PRACTICE_DEF_RE = re.compile(r"^\|\s*(P-\d{2})\s*\|", re.MULTILINE)
+ID_RE = re.compile(r"\b(?:P-\d{2}|R-\d{3}|J-?\d{2}|Q-\d{3}|AC-\d{3}|V-\d{3})\b")
+STACK_ROW_RE = re.compile(
+    r'^\|\s*(?:<a id="(p-\d{2})"></a>)?(P-\d{2})\s*\|\s*([^|\n]+?)\s*\|', re.MULTILINE
+)
 PRACTICE_HEADING_RE = re.compile(r"^###\s+\d+\..*\((P-\d{2})\)\s*$", re.MULTILINE)
-PRACTICE_REFS_RE = re.compile(r"^[ \t]*(?:#|//|\*|<!--)?[ \t]*Refs:[ \t]*((?:P-\d{2}(?:[ \t]*,[ \t]*)?)+)", re.MULTILINE)
-REQ_DEF_RE = re.compile(r"^\|\s*(R-\d{3})\s*\|", re.MULTILINE)
-REQ_REFS_RE = re.compile(r"^[ \t]*(?:#|//|\*|<!--)?[ \t]*Refs:[ \t]*((?:R-\d{3}(?:[ \t]*,[ \t]*)?)+)", re.MULTILINE)
+TABLE_DEF_RE = re.compile(
+    r'^\|\s*(?:<a id="([a-z]+-\d{2,3})"></a>)?((?:R|J|Q|AC|V)-\d{2,3})\s*\|\s*([^|\n]*?)\s*\|',
+    re.MULTILINE,
+)
+HEADING_DEF_RE = re.compile(
+    r"^#{2,4}\s+((?:R|J|Q|AC|V)-?\d{2,3})(?::|\s+-\s+)\s*(.+?)\s*$", re.MULTILINE
+)
+REFS_RE = re.compile(r"^[ \t]*(?:#|//|\*|<!--)?[ \t]*Refs:[ \t]*([^\n]+)", re.MULTILINE)
 
 
 TRACEABLE_SUFFIXES = {".md", ".py", ".ts", ".yml", ".yaml"}
@@ -112,20 +122,99 @@ def validate_local_links(files: set[Path], errors: list[str]) -> None:
                 fail(f"{relative_path} links outside the publication set: {target}", errors)
 
 
-def validate_traceability(
+@dataclass(frozen=True)
+class Definition:
+    id: str
+    path: Path
+    line: int
+    title: str
+    anchor: str | None
+
+    @property
+    def location(self) -> str:
+        anchor = f" (#{self.anchor})" if self.anchor else " (no explicit anchor)"
+        return f"{self.path}:{self.line}{anchor}"
+
+
+@dataclass(frozen=True)
+class Reference:
+    id: str
+    path: Path
+    line: int
+
+
+@dataclass
+class TraceabilityIndex:
+    definitions: dict[str, list[Definition]] = field(default_factory=dict)
+    references: list[Reference] = field(default_factory=list)
+
+    def lookup(self, entity_id: str) -> str:
+        defs = self.definitions.get(entity_id, [])
+        if not defs:
+            return f"{entity_id}: no definition found"
+        lines: list[str] = []
+        for definition in defs:
+            lines.append(f"{entity_id} defined at {definition.location}")
+            if definition.title:
+                lines.append(f"  {definition.title}")
+        refs = [ref for ref in self.references if ref.id == entity_id]
+        if refs:
+            lines.append("Referenced by:")
+            lines.extend(f"  {ref.path}:{ref.line}" for ref in refs)
+        else:
+            lines.append("Referenced by: none")
+        return "\n".join(lines)
+
+    def render_index(self) -> str:
+        rows = [("ID", "Defined at", "References")]
+        for entity_id in sorted(self.definitions):
+            definition = self.definitions[entity_id][0]
+            refs = ", ".join(
+                f"{ref.path}:{ref.line}" for ref in self.references if ref.id == entity_id
+            )
+            rows.append((entity_id, definition.location, refs or "-"))
+        widths = [max(len(row[col]) for row in rows) for col in range(3)]
+        return "\n".join(
+            "  ".join(cell.ljust(widths[col]) for col, cell in enumerate(row)).rstrip()
+            for row in rows
+        )
+
+
+def is_traceable(relative: Path) -> bool:
+    return relative.suffix.lower() in TRACEABLE_SUFFIXES or relative in TRACEABLE_SCRIPTS
+
+
+def line_number(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def build_traceability_index(
     files: set[Path],
-    errors: list[str],
     stack_text: str | None = None,
     readme_text: str | None = None,
-) -> int:
-    """Check that Refs: annotations and stack practice IDs resolve in both directions."""
+) -> tuple[TraceabilityIndex, list[str]]:
+    """Build the repo-wide ID index and collect resolution errors.
+
+    P-XX roles are defined only in STACK.md. Other IDs are defined by non-template
+    Markdown table rows or headings. templates/ holds copy-paste placeholders, so it
+    is checked for dangling Refs: but never contributes definitions.
+    """
+    errors: list[str] = []
+    index = TraceabilityIndex()
     stack = STACK_MAP.read_text(encoding="utf-8") if stack_text is None else stack_text
     readme = README.read_text(encoding="utf-8") if readme_text is None else readme_text
 
-    defined = PRACTICE_DEF_RE.findall(stack)
-    defined_set = set(defined)
-    if len(defined) != len(defined_set):
-        fail("STACK.md defines duplicate practice IDs", errors)
+    for match in STACK_ROW_RE.finditer(stack):
+        anchor, pid, title = match.groups()
+        if anchor and anchor != pid.lower():
+            fail(f"STACK.md:{line_number(stack, match.start())}: anchor #{anchor} does not match {pid}", errors)
+        if pid in index.definitions:
+            fail(f"STACK.md defines duplicate practice ID {pid}", errors)
+        index.definitions.setdefault(pid, []).append(
+            Definition(pid, Path("STACK.md"), line_number(stack, match.start()), title, anchor or pid.lower())
+        )
+
+    defined_set = set(index.definitions)
     if len(defined_set) != 11:
         fail(f"STACK.md must define the 11 stack practices, found {len(defined_set)}", errors)
 
@@ -133,38 +222,68 @@ def validate_traceability(
     if len(readme_ids) != len(defined_set) or set(readme_ids) != defined_set:
         fail("README.md practice headings do not match STACK.md practice IDs", errors)
 
-    inbound: dict[str, list[Path]] = {pid: [] for pid in sorted(defined_set)}
     for path in sorted(files):
-        if path == STACK_MAP or (path.suffix.lower() not in TRACEABLE_SUFFIXES and path.relative_to(ROOT) not in TRACEABLE_SCRIPTS):
+        relative = path.relative_to(ROOT)
+        if path == STACK_MAP or not is_traceable(relative):
             continue
         text = path.read_text(encoding="utf-8")
-        relative = path.relative_to(ROOT)
-        for match in PRACTICE_REFS_RE.finditer(text):
-            for pid in re.findall(r"P-\d{2}", match.group(1)):
-                if pid not in defined_set:
-                    fail(f"{relative}: Refs: {pid} has no definition in STACK.md", errors)
-                else:
-                    inbound[pid].append(relative)
-        req_ids = set(REQ_DEF_RE.findall(text))
-        if req_ids:
-            for match in REQ_REFS_RE.finditer(text):
-                for rid in re.findall(r"R-\d{3}", match.group(1)):
-                    if rid not in req_ids:
-                        fail(f"{relative}: Refs: {rid} has no requirement row in that file", errors)
+        is_definition_source = relative.suffix.lower() == ".md" and relative.parts[0] != "templates"
+        if is_definition_source:
+            matches = [(m, m.group(1), m.group(2), m.group(3)) for m in TABLE_DEF_RE.finditer(text)]
+            matches += [(m, None, m.group(1), m.group(2)) for m in HEADING_DEF_RE.finditer(text)]
+            for match, anchor, entity_id, title in matches:
+                line = line_number(text, match.start())
+                if anchor and anchor != entity_id.lower():
+                    fail(f"{relative}:{line}: anchor #{anchor} does not match {entity_id}", errors)
+                if entity_id in index.definitions:
+                    prior = index.definitions[entity_id][0]
+                    fail(
+                        f"{entity_id} defined in more than one place: {prior.path}:{prior.line} and {relative}:{line}",
+                        errors,
+                    )
+                index.definitions.setdefault(entity_id, []).append(
+                    Definition(entity_id, relative, line, title.strip(), anchor or entity_id.lower())
+                )
 
-    for pid, claimants in inbound.items():
-        if not claimants:
+        for match in REFS_RE.finditer(text):
+            line = line_number(text, match.start())
+            for entity_id in ID_RE.findall(match.group(1)):
+                index.references.append(Reference(entity_id, relative, line))
+                if entity_id not in index.definitions:
+                    fail(f"{relative}:{line}: Refs: {entity_id} has no definition in the repository", errors)
+
+    for pid in sorted(defined_set):
+        if not any(ref.id == pid for ref in index.references):
             fail(f"STACK.md: {pid} has no Refs: claim in code, tests, templates, or examples", errors)
-    return len(defined_set)
+    return index, errors
 
 
-def main() -> int:
+def validate_traceability(
+    files: set[Path],
+    errors: list[str],
+    stack_text: str | None = None,
+    readme_text: str | None = None,
+) -> int:
+    """Check that Refs: annotations and stack practice IDs resolve in both directions."""
+    index, index_errors = build_traceability_index(files, stack_text=stack_text, readme_text=readme_text)
+    errors.extend(index_errors)
+    return sum(1 for entity_id in index.definitions if entity_id.startswith("P-"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify playbook citations, links, and Refs: traceability.")
+    parser.add_argument("--index", action="store_true", help="print every defined ID, its location, and inbound Refs:")
+    parser.add_argument("--lookup", metavar="ID", help="print where ID is defined and every Refs: line citing it")
+    args = parser.parse_args(argv)
+
     errors: list[str] = []
     files = publication_files()
     sources = validate_ledger(errors)
     validate_citations(files, sources, errors)
     validate_local_links(files, errors)
-    practice_count = validate_traceability(files, errors)
+    index, traceability_errors = build_traceability_index(files)
+    errors.extend(traceability_errors)
+    practice_count = sum(1 for entity_id in index.definitions if entity_id.startswith("P-"))
 
     if errors:
         for error in errors:
@@ -172,10 +291,22 @@ def main() -> int:
         print(f"FAILED: {len(errors)} issue(s)")
         return 1
 
+    if args.lookup:
+        entity_id = args.lookup.upper()
+        if entity_id not in index.definitions:
+            print(f"ERROR: {entity_id} has no definition in the repository")
+            return 1
+        print(index.lookup(entity_id))
+        return 0
+
+    if args.index:
+        print(index.render_index())
+        return 0
+
     print(f"PASS: publication set contains {len(files)} files")
     print("PASS: citations are hyperlinked and match the ledger")
     print("PASS: local Markdown links stay inside the publication set")
-    print(f"PASS: {practice_count} stack practice IDs resolve in both directions")
+    print(f"PASS: {practice_count} stack practice IDs and all Refs: annotations resolve")
     return 0
 
 

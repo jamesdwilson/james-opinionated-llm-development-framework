@@ -20,11 +20,11 @@ This fictional example shows the cohesive stack applied to an existing Bun web a
 
 | ID | Requirement | Rationale or authority | Acceptance condition | BDD and evidence links |
 |---|---|---|---|---|
-| R-001 | A signed-in customer can save one weekday. | product owner | Stored preference matches the selected weekday. | J01, V-001 |
-| R-002 | Reload displays the stored weekday. | customer workflow | The selected value remains correct after reload. | J01, V-002 |
-| R-003 | A failed save preserves the pending choice. | support and recovery requirement | Storage remains unchanged and the selected value remains available for retry. | J02, V-003 |
-| R-004 | A controlled failed save sends a synthetic event to the isolated tracker without customer message content, permits retry, and leaves no test residue. | operations and privacy owners | Capture destination, excluded fields, retry, and cleanup all match the requirement. | J02, V-006 |
-| Q-001 | The completed state names the active weekday and next delivery. | product owner and support | Both facts are visible after a successful save. | J01, V-004 |
+| <a id="r-001"></a>R-001 | A signed-in customer can save one weekday. | product owner | Stored preference matches the selected weekday. | J01, V-001 |
+| <a id="r-002"></a>R-002 | Reload displays the stored weekday. | customer workflow | The selected value remains correct after reload. | J01, V-002 |
+| <a id="r-003"></a>R-003 | A failed save preserves the pending choice. | support and recovery requirement | Storage remains unchanged and the selected value remains available for retry. | J02, V-003 |
+| <a id="r-004"></a>R-004 | A controlled failed save sends a synthetic event to the isolated tracker without customer message content, permits retry, and leaves no test residue. | operations and privacy owners | Capture destination, excluded fields, retry, and cleanup all match the requirement. | J02, V-006 |
+| <a id="q-001"></a>Q-001 | The completed state names the active weekday and next delivery. | product owner and support | Both facts are visible after a successful save. | J01, V-004 |
 
 ## BDD examples
 
@@ -75,13 +75,21 @@ The form-state update was moved into the existing preference-state module. The f
 
 ### Traceability
 
-Both test files open with a back-reference to the brief (`// Refs: R-001, R-002, R-003`), and the implementation carries the same tag. The ticket-linked commit ends with:
+Both test files open with a back-reference to the brief and the deterministic-check role, and the implementation carries the same tag:
+
+```ts
+// Refs: R-001, R-003, P-04
+```
+
+The ticket-linked commit ends with:
 
 ```text
 feat: save digest preference with failure recovery
 
 Refs: R-001, R-002, R-003
 ```
+
+Running `python3 tools/verify_playbook.py --lookup R-001` prints `examples/cohesive-adoption.md:23 (#r-001)` and every `Refs:` line citing `R-001`.
 
 ## Verification and validation record extract
 
@@ -91,14 +99,14 @@ Each final report records revision `abc1234` and the relevant runtime, browser, 
 
 | ID | Requirement or claim | Purpose | Owner | Procedure or command | Observed result | Evidence |
 |---|---|---|---|---|---|---|
-| V-001 | R-001 | verification | integration test | `bun test test/digest-preferences.service.test.ts` | 6 passed, 0 failed. | `reports/digest-service-tests.txt` |
-| V-002 | R-002 | verification | Playwright | `bunx playwright test e2e/digest-preferences.spec.ts --grep "survives reload"` | 1 passed, 0 failed. | `playwright-report/index.html` |
-| V-003 | R-003 | verification | integration and Playwright | run the controlled service failure and failed-save journey | Storage stayed unchanged and Thursday remained selected. | service and browser reports |
-| V-004 | Q-001 | verification | Playwright | assert the active weekday and next delivery text | Both required facts were visible. | `playwright-report/index.html` |
-| V-005 | UX-Q1 | advisory observation | Midscene | `bun run review:ux digest-preference` | The next action appeared clear. Local human-agreement calibration remains absent. | `midscene_run/digest-preference/report.html` |
-| V-006 | R-004 | verification | Bugsink canary | `bun run canary:errors digest-preference` | Synthetic event reached the isolated project; customer message content was absent; retry succeeded; cleanup removed test residue. | `evidence/bugsink-digest-canary.md` |
-| V-007 | dependency policy | verification | Bun audit | `bun audit` | No unaccepted advisory. | `evidence/bun-audit.txt` |
-| V-008 | dependency admission policy | verification | Bun install and lockfile review | check newly resolved packages, exemptions, and the committed graph | The age gate applied to new resolution; existing lockfile entries were excluded from that claim; no unaccepted exemption remained. | `evidence/bun-admission.md` |
+| <a id="v-001"></a>V-001 | R-001 | verification | integration test | `bun test test/digest-preferences.service.test.ts` | 6 passed, 0 failed. | `reports/digest-service-tests.txt` |
+| <a id="v-002"></a>V-002 | R-002 | verification | Playwright | `bunx playwright test e2e/digest-preferences.spec.ts --grep "survives reload"` | 1 passed, 0 failed. | `playwright-report/index.html` |
+| <a id="v-003"></a>V-003 | R-003 | verification | integration and Playwright | run the controlled service failure and failed-save journey | Storage stayed unchanged and Thursday remained selected. | service and browser reports |
+| <a id="v-004"></a>V-004 | Q-001 | verification | Playwright | assert the active weekday and next delivery text | Both required facts were visible. | `playwright-report/index.html` |
+| <a id="v-005"></a>V-005 | UX-Q1 | advisory observation | Midscene | `bun run review:ux digest-preference` | The next action appeared clear. Local human-agreement calibration remains absent. | `midscene_run/digest-preference/report.html` |
+| <a id="v-006"></a>V-006 | R-004 | verification | Bugsink canary | `bun run canary:errors digest-preference` | Synthetic event reached the isolated project; customer message content was absent; retry succeeded; cleanup removed test residue. | `evidence/bugsink-digest-canary.md` |
+| <a id="v-007"></a>V-007 | dependency policy | verification | Bun audit | `bun audit` | No unaccepted advisory. | `evidence/bun-audit.txt` |
+| <a id="v-008"></a>V-008 | dependency admission policy | verification | Bun install and lockfile review | check newly resolved packages, exemptions, and the committed graph | The age gate applied to new resolution; existing lockfile entries were excluded from that claim; no unaccepted exemption remained. | `evidence/bun-admission.md` |
 
 ## Evidence limits
 

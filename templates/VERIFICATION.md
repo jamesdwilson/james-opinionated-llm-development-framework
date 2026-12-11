@@ -24,7 +24,7 @@ Evaluate one exact candidate. Do not substitute environment readiness, a green e
 
 | Claim ID | Ticket criterion, brief clause or goal claim | Observable expected result | Check and evidence at candidate revision | Supported / failed / unproven |
 |---|---|---|---|---|
-| A-001 | `<source and exact criterion>` | `<observable condition>` | `<procedure, actual result, evidence path and revision>` | `<status>` |
+| AC-001 | `<source and exact criterion>` | `<observable condition>` | `<procedure, actual result, evidence path and revision>` | `<status>` |
 
 Cover every ticket acceptance criterion and each relevant brief constraint. Demonstrate the affected user task. Separate observed task success from an anticipated business or user outcome that requires later measurement. Annotate the owning code, tests, and ticket-linked commits with `Refs: R-001` so each claim traces back to the brief.
 

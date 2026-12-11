@@ -6,17 +6,17 @@ This file defines the default roles and how they connect. Keep sound equivalents
 
 | ID | Stage | Purpose | Default | Evidence class | Replacement rule |
 |---|---|---|---|---|---|
-| P-01 | Project Brief | requirements, context, constraints, acceptance | Markdown template | standards and research | keep an equivalent requirements source |
-| P-02 | BDD discovery | rules, examples, questions, scenarios | Example Mapping and Given, When, Then | practitioner method with adjacent empirical support | keep an equivalent scenario practice |
-| P-03 | Test-guided implementation | short feedback loop with an honest oracle | plan slice + affected checks, predict expected result, prove new checks fail; RED, GREEN, REFACTOR for reviewed slices | James's stack choice with related empirical support | keep an established test-guided loop if it provides the same discipline |
-| P-04 | Fast deterministic checks | rules, boundaries, contracts | Bun test for new JS/TS work | documented capability | use the repository's native runner |
-| P-05 | Bun JS/TS static checks | formatting, lint rules, project type diagnostics | Oxfmt (`--check`), Oxlint (no fixes), Microsoft tsgo (`--noEmit` for a configured TS project) | James's stack choice | keep sound owner-approved equivalents; not a substitute for build or tests |
-| P-06 | Browser journeys | rendered, stateful behaviour | Playwright | maintainer guidance and documented capability | keep an established browser runner with equivalent coverage |
-| P-07 | Bounded UX review | visible clarity and friction | Midscene with Playwright | documented capability; advisory until locally validated | use human review or a validated equivalent |
-| P-08 | Diagnostics and recovery | minimal failure context and recovery evidence | native checks; GlitchTip + MCP, local default with optional cloud | selected design; deployment and integration unverified | user chooses hosting; preserve approved equivalents |
-| P-09 | Supply chain | resolved graph, advisories, publication delay | Bun audit and minimumReleaseAge | documented capability plus NIST guidance | use the package manager and security policy already authorised |
-| P-10 | Candidate evidence | connect results to the evaluated change | Git or project-native release identity | SLSA-informed provenance | use the identity trusted by the project |
-| P-11 | Final challenge | catch weak evidence and unsupported conclusions | project reviewer, fresh agent, or human | engineering reports and local process | follow the repository's review authority |
+| <a id="p-01"></a>P-01 | Project Brief | requirements, context, constraints, acceptance | Markdown template | standards and research | keep an equivalent requirements source |
+| <a id="p-02"></a>P-02 | BDD discovery | rules, examples, questions, scenarios | Example Mapping and Given, When, Then | practitioner method with adjacent empirical support | keep an equivalent scenario practice |
+| <a id="p-03"></a>P-03 | Test-guided implementation | short feedback loop with an honest oracle | plan slice + affected checks, predict expected result, prove new checks fail; RED, GREEN, REFACTOR for reviewed slices | James's stack choice with related empirical support | keep an established test-guided loop if it provides the same discipline |
+| <a id="p-04"></a>P-04 | Fast deterministic checks | rules, boundaries, contracts | Bun test for new JS/TS work | documented capability | use the repository's native runner |
+| <a id="p-05"></a>P-05 | Bun JS/TS static checks | formatting, lint rules, project type diagnostics | Oxfmt (`--check`), Oxlint (no fixes), Microsoft tsgo (`--noEmit` for a configured TS project) | James's stack choice | keep sound owner-approved equivalents; not a substitute for build or tests |
+| <a id="p-06"></a>P-06 | Browser journeys | rendered, stateful behaviour | Playwright | maintainer guidance and documented capability | keep an established browser runner with equivalent coverage |
+| <a id="p-07"></a>P-07 | Bounded UX review | visible clarity and friction | Midscene with Playwright | documented capability; advisory until locally validated | use human review or a validated equivalent |
+| <a id="p-08"></a>P-08 | Diagnostics and recovery | minimal failure context and recovery evidence | native checks; GlitchTip + MCP, local default with optional cloud | selected design; deployment and integration unverified | user chooses hosting; preserve approved equivalents |
+| <a id="p-09"></a>P-09 | Supply chain | resolved graph, advisories, publication delay | Bun audit and minimumReleaseAge | documented capability plus NIST guidance | use the package manager and security policy already authorised |
+| <a id="p-10"></a>P-10 | Candidate evidence | connect results to the evaluated change | Git or project-native release identity | SLSA-informed provenance | use the identity trusted by the project |
+| <a id="p-11"></a>P-11 | Final challenge | catch weak evidence and unsupported conclusions | project reviewer, fresh agent, or human | engineering reports and local process | follow the repository's review authority |
 
 ## Joined-up authority
 
@@ -37,12 +37,22 @@ A later stage cannot excuse a failed claim owned by an earlier stage. A model ob
 
 ### Traceability convention (`Refs:`)
 
-Role IDs (`P-01` to `P-11`) stay stable even when a project substitutes its own tools. Projects use the same pattern for product requirements (`R-001`, `R-002`, …) in the Project Brief:
+Role IDs (`P-01` to `P-11`) stay stable even when a project substitutes its own tools. Projects use the same pattern for their own artefacts:
 
-- **Prose:** give each requirement a stable ID in a heading or table row.
+| Prefix | Meaning | Where it is defined |
+|---|---|---|
+| `P-01` | Stack role | `STACK.md` (this playbook) |
+| `R-001` | Product requirement | Project Brief |
+| `J01` or `J-01` | BDD journey | Project Brief or `JOURNEYS.md` |
+| `Q-001` | Quality attribute | Project Brief |
+| `AC-001` | Acceptance claim | `VERIFICATION.md` (distinct from `A-001` assumptions) |
+| `V-001` | Verification row | `VERIFICATION.md` |
+
+- **Prose:** put `<a id="r-001"></a>` immediately before the ID in its table cell (or use a heading such as `### J01: successful save`) so `docs/PROJECT_BRIEF.md#r-001` is a clickable deep link.
 - **Code and tests:** annotate the owning function, test, or journey with a comment or docstring line `Refs: R-001` (optionally with its stack role, e.g. `Refs: R-001, P-04`).
 - **Commits:** end ticket-linked commit messages with `Refs: R-001` so git history joins the chain.
-- **Check:** `PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_playbook.py` verifies both directions here: every `Refs: P-…` resolves to this map, every map ID is claimed by code, tests, templates, or examples, and every `Refs: R-…` in a file that defines requirement rows resolves to one of its rows. Native Python only; no plugin required.
+- **Updates:** keep IDs stable when wording changes. Never delete or recycle a retired ID; mark it `superseded by R-014` or `withdrawn` so older commits and links still resolve.
+- **Locate and resolve:** `python3 tools/verify_playbook.py --lookup R-001` prints the defining `file:line`, its anchor, and every inbound `Refs:` `file:line`; `--index` prints the whole table. Plain `PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_playbook.py` fails if any `Refs:` ID is undefined anywhere in the repo, if an ID is defined twice outside `templates/` (which holds placeholders), or if any `P-01` to `P-11` role has no claimant. Native Python only; no plugin or registry file required.
 
 ```mermaid
 flowchart LR
