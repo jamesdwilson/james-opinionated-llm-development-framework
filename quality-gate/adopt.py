@@ -7,6 +7,8 @@ Adapters know one toolchain each: how to detect it, pin its version and fill
 its native commands into the contract. Operating-system differences are
 handled once, in the core.
 
+Refs: P-03, P-04, P-05, P-06, P-09, P-10 (STACK.md)
+
 Design rules (learned the expensive way):
 - stdlib only, single file, Python 3.9+. No dependencies to install before
   you can install dependencies.
@@ -846,8 +848,10 @@ def plan(argv):
         lines.append("| %s | directory=%s; command=%s | proposed, unexecuted | explicitly supplied/unverified |" %
                      (task, cell(directory), cell(command)))
     lines += ["Remaining manual tasks: " + (", ".join(task for task in ORDER if task not in commands) or "none unselected"),
-              "Remaining manual roles: Project Brief, BDD discovery, TDD and fast tests, Browser journeys, "
-              "Bounded UX review, Error capture and recovery, Supply-chain checks, Candidate evidence and review.",
+              "Remaining manual roles: Project Brief (P-01), BDD discovery (P-02), "
+              "Test-guided implementation and fast checks (P-03, P-04), Browser journeys (P-06), "
+              "Bounded UX review (P-07), Error capture and recovery (P-08), Supply-chain checks (P-09), "
+              "Candidate evidence and review (P-10, P-11).",
               "Review applicability, prerequisites, required checks and evidence for every role/task."]
     if reviewed:
         try:

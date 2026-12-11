@@ -1,4 +1,6 @@
 """Bounded regressions for generated command dispatch and Python installation.
+
+Refs: P-03, P-04, P-05, P-06, P-10 (STACK.md)
 Run: python3 -m unittest discover -s quality-gate -p 'test_*.py' -v
 """
 import ast

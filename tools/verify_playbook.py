@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Verify the playbook's publication set, citations, and local links."""
+"""Verify the playbook's publication set, citations, local links, and Refs: traceability.
+
+Refs: P-03, P-10 (STACK.md)
+"""
 
 from __future__ import annotations
 
@@ -11,10 +14,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
+STACK_MAP = ROOT / "STACK.md"
 LEDGER = ROOT / "research" / "sources.json"
 CITATION_RE = re.compile(r"\[\[(\d+)\]\]\((https?://[^)]+)\)")
 PLAIN_NUMBER_RE = re.compile(r"(?<!\[)\[(\d+)\](?!\])")
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+PRACTICE_DEF_RE = re.compile(r"^\|\s*(P-\d{2})\s*\|", re.MULTILINE)
+PRACTICE_HEADING_RE = re.compile(r"^###\s+\d+\..*\((P-\d{2})\)\s*$", re.MULTILINE)
+PRACTICE_REFS_RE = re.compile(r"^[ \t]*(?:#|//|\*|<!--)?[ \t]*Refs:[ \t]*((?:P-\d{2}(?:[ \t]*,[ \t]*)?)+)", re.MULTILINE)
+REQ_DEF_RE = re.compile(r"^\|\s*(R-\d{3})\s*\|", re.MULTILINE)
+REQ_REFS_RE = re.compile(r"^[ \t]*(?:#|//|\*|<!--)?[ \t]*Refs:[ \t]*((?:R-\d{3}(?:[ \t]*,[ \t]*)?)+)", re.MULTILINE)
+
+
+TRACEABLE_SUFFIXES = {".md", ".py", ".ts", ".yml", ".yaml"}
+TRACEABLE_SCRIPTS = {Path("quality-gate/doctor"), Path("quality-gate/install")}
 
 
 def fail(message: str, errors: list[str]) -> None:
@@ -99,12 +112,59 @@ def validate_local_links(files: set[Path], errors: list[str]) -> None:
                 fail(f"{relative_path} links outside the publication set: {target}", errors)
 
 
+def validate_traceability(
+    files: set[Path],
+    errors: list[str],
+    stack_text: str | None = None,
+    readme_text: str | None = None,
+) -> int:
+    """Check that Refs: annotations and stack practice IDs resolve in both directions."""
+    stack = STACK_MAP.read_text(encoding="utf-8") if stack_text is None else stack_text
+    readme = README.read_text(encoding="utf-8") if readme_text is None else readme_text
+
+    defined = PRACTICE_DEF_RE.findall(stack)
+    defined_set = set(defined)
+    if len(defined) != len(defined_set):
+        fail("STACK.md defines duplicate practice IDs", errors)
+    if len(defined_set) != 11:
+        fail(f"STACK.md must define the 11 stack practices, found {len(defined_set)}", errors)
+
+    readme_ids = PRACTICE_HEADING_RE.findall(readme)
+    if len(readme_ids) != len(defined_set) or set(readme_ids) != defined_set:
+        fail("README.md practice headings do not match STACK.md practice IDs", errors)
+
+    inbound: dict[str, list[Path]] = {pid: [] for pid in sorted(defined_set)}
+    for path in sorted(files):
+        if path == STACK_MAP or (path.suffix.lower() not in TRACEABLE_SUFFIXES and path.relative_to(ROOT) not in TRACEABLE_SCRIPTS):
+            continue
+        text = path.read_text(encoding="utf-8")
+        relative = path.relative_to(ROOT)
+        for match in PRACTICE_REFS_RE.finditer(text):
+            for pid in re.findall(r"P-\d{2}", match.group(1)):
+                if pid not in defined_set:
+                    fail(f"{relative}: Refs: {pid} has no definition in STACK.md", errors)
+                else:
+                    inbound[pid].append(relative)
+        req_ids = set(REQ_DEF_RE.findall(text))
+        if req_ids:
+            for match in REQ_REFS_RE.finditer(text):
+                for rid in re.findall(r"R-\d{3}", match.group(1)):
+                    if rid not in req_ids:
+                        fail(f"{relative}: Refs: {rid} has no requirement row in that file", errors)
+
+    for pid, claimants in inbound.items():
+        if not claimants:
+            fail(f"STACK.md: {pid} has no Refs: claim in code, tests, templates, or examples", errors)
+    return len(defined_set)
+
+
 def main() -> int:
     errors: list[str] = []
     files = publication_files()
     sources = validate_ledger(errors)
     validate_citations(files, sources, errors)
     validate_local_links(files, errors)
+    practice_count = validate_traceability(files, errors)
 
     if errors:
         for error in errors:
@@ -115,6 +175,7 @@ def main() -> int:
     print(f"PASS: publication set contains {len(files)} files")
     print("PASS: citations are hyperlinked and match the ledger")
     print("PASS: local Markdown links stay inside the publication set")
+    print(f"PASS: {practice_count} stack practice IDs resolve in both directions")
     return 0
 
 

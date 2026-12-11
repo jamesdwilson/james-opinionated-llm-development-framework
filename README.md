@@ -237,16 +237,16 @@ Treat the stack as a useful default, not a rule you have to follow. It does not 
 Each section explains the role, its evidence boundary and the supporting sources.
 
 <a id="stack-project-brief"></a>
-### 1. Project Brief
+### 1. Project Brief (P-01)
 
 A Project Brief gives the LLM a map before asking it to drive. It says who the product is for, what success looks like, what is out of scope, and what evidence counts. That helps a fluent agent avoid building a polished answer to the wrong question.
 
 **Under the hood:** capture purpose, outcomes, stakeholders, context, scope, requirements, quality attributes, constraints, assumptions, risks, decisions, acceptance conditions, and evidence links. ISO/IEC/IEEE 29148 covers requirements-engineering processes and information items. [[1]](https://www.iso.org/standard/72089.html) NASA's Systems Engineering Handbook covers stakeholder expectations, operational concepts, requirements, verification, and validation. [[2]](https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf) ISO/IEC 25010 supplies a product-quality model. [[3]](https://www.iso.org/standard/78176.html) Goal-oriented requirements engineering connects goals, requirements, and rationale. [[4]](https://webperso.info.ucl.ac.be/~avl/files/RE01.pdf)
 
-Use [`templates/PROJECT_BRIEF.md`](templates/PROJECT_BRIEF.md).
+Use [`templates/PROJECT_BRIEF.md`](templates/PROJECT_BRIEF.md). Give each material requirement a stable ID (`R-001`) and point code, tests, and ticket-linked commits back to it with `Refs: R-001`; `tools/verify_playbook.py` checks that those links resolve in both directions.
 
 <a id="stack-bdd"></a>
-### 2. BDD and Example Mapping
+### 2. BDD and Example Mapping (P-02)
 
 BDD turns fuzzy language into examples people can actually discuss. "Make checkout simple" is vague. A few concrete examples of what happens, what can go wrong, and how the user recovers give the LLM something solid to build.
 
@@ -266,7 +266,7 @@ Write the observable expected result beside each example before anyone runs a ch
 Use [`templates/JOURNEYS.md`](templates/JOURNEYS.md).
 
 <a id="stack-tdd"></a>
-### 3. Test-guided implementation
+### 3. Test-guided implementation (P-03)
 
 Tests help most when they check what the user actually needs, rather than what the code happens to do. The trap is treating "write more tests" or "always do TDD" as a magic ritual. An agent left to grade its own homework can write a test that agrees with its own mistake, stop early because its weak tests pass, or burn tokens without fixing more bugs.
 
@@ -301,7 +301,7 @@ If behaviour should not change, start from a verified green characterisation ins
 None of this proves one universal sequence. Use RED, GREEN, REFACTOR where a reviewed check leads; use up-front design, prediction, negative checks and boundary verification in autonomous loops. See [`research/model-evaluation-and-tdd.md`](research/model-evaluation-and-tdd.md) for the full numbers and benchmark-reading rules (SWT-Bench, coverage vs mutation, fail-before/pass-after limits, and contamination). [[46]](https://arxiv.org/abs/2406.12952) [[47]](https://swtbench.com/) [[50]](https://arxiv.org/html/2410.00752v2) [[51]](https://arxiv.org/html/2605.18004) [[52]](https://arxiv.org/html/2501.10711v4) [[54]](https://livecodebench.github.io/) [[55]](https://arxiv.org/html/2610.12289)
 
 <a id="stack-deterministic-tests"></a>
-### 4. Deterministic tests
+### 4. Deterministic tests (P-04)
 
 Deterministic tests check observable behaviour under controlled inputs and conditions. For example, a persistence test can check whether a saved preference survives restart.
 
@@ -333,7 +333,7 @@ Test level is not independence: a browser test written to match the agent's own 
 The exact split is a stack convention. Keep an existing test layer when it already answers the same question cleanly.
 
 <a id="stack-bun"></a>
-### 5. Bun
+### 5. Bun (P-05)
 
 Bun earns its place by replacing a small pile of JavaScript tooling with one fast tool. It can run the code, install packages, and run tests, which means less setup and fewer version seams for people and LLMs to keep straight.
 
@@ -342,7 +342,7 @@ Bun earns its place by replacing a small pile of JavaScript tooling with one fas
 If you're a big fan of Node or do not want to use Bun, don't worry about it. Keep Node when it is working well. Bun's package manager can also be used in an existing Node project, so trying it does not have to be an all-or-nothing migration. [[27]](https://bun.com/docs/pm/cli/install)
 
 <a id="stack-playwright"></a>
-### 6. Playwright
+### 6. Playwright (P-06)
 
 Playwright closes the awkward gap between "the function passed" and "the app works." It opens the real page, clicks the real controls, reloads, and checks what is actually visible to expose user-facing failures lower-level tests may miss.
 
@@ -353,7 +353,7 @@ Playwright closes the awkward gap between "the function passed" and "the app wor
 **Under the hood:** Playwright owns critical rendered journeys including visible state, interaction, permissions, reloads, client-side recovery, and user-observable persistence. It recommends isolated tests, user-facing assertions, resilient locators, and web-first waiting. [[16]](https://playwright.dev/docs/best-practices) Its planner, generator, and healer agents can assist test creation while executable assertions remain the behavioural evidence. [[17]](https://playwright.dev/docs/test-agents)
 
 <a id="stack-midscene"></a>
-### 7. Midscene
+### 7. Midscene (P-07)
 
 Midscene adds AI-assisted interaction and visual assertions through Playwright. Use it to flag possible interface problems, such as an unclear next step, rather than treating its judgement as proof of usability. [[19]](https://midscenejs.com/integrate-with-playwright.html)
 
@@ -372,7 +372,7 @@ Use it for narrow questions such as:
 
 <a id="stack-bugsink"></a>
 <a id="stack-diagnostics"></a>
-### 8. Minimal diagnostics and recovery
+### 8. Minimal diagnostics and recovery (P-08)
 
 **Selected direction: GlitchTip with MCP, local by default.** Users may explicitly choose cloud hosting. Never fall back to cloud silently. [DIAGNOSTICS.md](DIAGNOSTICS.md) records the policy and integration boundaries; no service or upload is activated by adopting this document. Native tests still prove failure and recovery independently.
 
@@ -397,7 +397,7 @@ Bugsink was the earlier error-tracking default. Existing integrations and eviden
 </details>
 
 <a id="stack-supply-chain"></a>
-### 9. Supply-chain checks
+### 9. Supply-chain checks (P-09)
 
 Supply-chain checks answer the question hidden behind "it installed": what did we actually install? They make dependency changes visible, check known advisories, and can keep very new package releases out until they have had time to settle.
 
@@ -414,7 +414,7 @@ Bun documents its audit command and release-age control. [[21]](https://bun.com/
 The release-age filter applies during new resolution. It does not go back and judge packages already present in `bun.lock`. An audit may also skip a scoped registry that has no advisory endpoint without changing the exit code. Record both conditions. This playbook does not set one universal quarantine period; the responsible security authority owns that choice.
 
 <a id="stack-revision-evidence"></a>
-### 10. Evidence tied to the exact build
+### 10. Evidence tied to the exact build (P-10)
 
 Evidence tied to the build gets rid of the vague "it passed on my machine yesterday" claim. Every test result points to the exact commit, build, commands, and environment that produced it.
 
@@ -423,7 +423,7 @@ Evidence tied to the build gets rid of the vague "it passed on my machine yester
 Use [`templates/VERIFICATION.md`](templates/VERIFICATION.md).
 
 <a id="stack-independent-review"></a>
-### 11. Fresh eyes before done
+### 11. Fresh eyes before done (P-11)
 
 Fresh eyes matter because the builder already knows what they intended. A separate reviewer sees only what the exact revision and its evidence actually prove, which makes weak tests, stale evidence, missing requirements, and overconfident conclusions easier to spot.
 

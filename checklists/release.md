@@ -1,4 +1,5 @@
 # Cohesive-stack completion check
+<!-- Refs: P-01, P-02, P-03, P-04, P-06, P-07, P-08, P-09, P-10, P-11 (STACK.md) -->
 
 Use the target repository's own release and approval process. Mark a role N/A only with a product-specific reason.
 
@@ -21,6 +22,7 @@ Environment readiness is checked separately first; a green environment gate does
 - [ ] The Project Brief identifies authorities, stakeholders, requirements, constraints, acceptance conditions, assumptions, risks, and decisions.
 - [ ] BDD rules, examples, expected observable results, and questions cover the representative slice.
 - [ ] Requirement IDs connect the brief, journeys, checks, and evidence.
+- [ ] Changed code and tests carry `Refs:` annotations that resolve to current Project Brief requirement IDs.
 
 ## Implementation
 

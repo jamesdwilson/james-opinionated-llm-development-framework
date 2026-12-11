@@ -1,4 +1,7 @@
-"""Ordinary metadata ownership and explicit native adoption, without tool execution."""
+"""Ordinary metadata ownership and explicit native adoption, without tool execution.
+
+Refs: P-05, P-09, P-10 (STACK.md)
+"""
 import ast
 import contextlib
 import importlib.util

@@ -2,6 +2,7 @@
 # install: install the quality gate into a project.
 # Thin public name over quality-gate/adopt.py's install mode. Writes only
 # missing, reviewable files and a GATE.md with your remaining steps.
+# Refs: P-03, P-04, P-05, P-06, P-09, P-10 (STACK.md)
 import os
 import runpy
 import sys

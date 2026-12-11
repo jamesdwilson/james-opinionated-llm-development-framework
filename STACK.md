@@ -4,19 +4,19 @@ This file defines the default roles and how they connect. Keep sound equivalents
 
 ## Stack map
 
-| Stage | Purpose | Default | Evidence class | Replacement rule |
-|---|---|---|---|---|
-| Project Brief | requirements, context, constraints, acceptance | Markdown template | standards and research | keep an equivalent requirements source |
-| BDD discovery | rules, examples, questions, scenarios | Example Mapping and Given, When, Then | practitioner method with adjacent empirical support | keep an equivalent scenario practice |
-| Test-guided implementation | short feedback loop with an honest oracle | plan slice + affected checks, predict expected result, prove new checks fail; RED, GREEN, REFACTOR for reviewed slices | James's stack choice with related empirical support | keep an established test-guided loop if it provides the same discipline |
-| Fast deterministic checks | rules, boundaries, contracts | Bun test for new JS/TS work | documented capability | use the repository's native runner |
-| Bun JS/TS static checks | formatting, lint rules, project type diagnostics | Oxfmt (`--check`), Oxlint (no fixes), Microsoft tsgo (`--noEmit` for a configured TS project) | James's stack choice | keep sound owner-approved equivalents; not a substitute for build or tests |
-| Browser journeys | rendered, stateful behaviour | Playwright | maintainer guidance and documented capability | keep an established browser runner with equivalent coverage |
-| Bounded UX review | visible clarity and friction | Midscene with Playwright | documented capability; advisory until locally validated | use human review or a validated equivalent |
-| Diagnostics and recovery | minimal failure context and recovery evidence | native checks; GlitchTip + MCP, local default with optional cloud | selected design; deployment and integration unverified | user chooses hosting; preserve approved equivalents |
-| Supply chain | resolved graph, advisories, publication delay | Bun audit and minimumReleaseAge | documented capability plus NIST guidance | use the package manager and security policy already authorised |
-| Candidate evidence | connect results to the evaluated change | Git or project-native release identity | SLSA-informed provenance | use the identity trusted by the project |
-| Final challenge | catch weak evidence and unsupported conclusions | project reviewer, fresh agent, or human | engineering reports and local process | follow the repository's review authority |
+| ID | Stage | Purpose | Default | Evidence class | Replacement rule |
+|---|---|---|---|---|---|
+| P-01 | Project Brief | requirements, context, constraints, acceptance | Markdown template | standards and research | keep an equivalent requirements source |
+| P-02 | BDD discovery | rules, examples, questions, scenarios | Example Mapping and Given, When, Then | practitioner method with adjacent empirical support | keep an equivalent scenario practice |
+| P-03 | Test-guided implementation | short feedback loop with an honest oracle | plan slice + affected checks, predict expected result, prove new checks fail; RED, GREEN, REFACTOR for reviewed slices | James's stack choice with related empirical support | keep an established test-guided loop if it provides the same discipline |
+| P-04 | Fast deterministic checks | rules, boundaries, contracts | Bun test for new JS/TS work | documented capability | use the repository's native runner |
+| P-05 | Bun JS/TS static checks | formatting, lint rules, project type diagnostics | Oxfmt (`--check`), Oxlint (no fixes), Microsoft tsgo (`--noEmit` for a configured TS project) | James's stack choice | keep sound owner-approved equivalents; not a substitute for build or tests |
+| P-06 | Browser journeys | rendered, stateful behaviour | Playwright | maintainer guidance and documented capability | keep an established browser runner with equivalent coverage |
+| P-07 | Bounded UX review | visible clarity and friction | Midscene with Playwright | documented capability; advisory until locally validated | use human review or a validated equivalent |
+| P-08 | Diagnostics and recovery | minimal failure context and recovery evidence | native checks; GlitchTip + MCP, local default with optional cloud | selected design; deployment and integration unverified | user chooses hosting; preserve approved equivalents |
+| P-09 | Supply chain | resolved graph, advisories, publication delay | Bun audit and minimumReleaseAge | documented capability plus NIST guidance | use the package manager and security policy already authorised |
+| P-10 | Candidate evidence | connect results to the evaluated change | Git or project-native release identity | SLSA-informed provenance | use the identity trusted by the project |
+| P-11 | Final challenge | catch weak evidence and unsupported conclusions | project reviewer, fresh agent, or human | engineering reports and local process | follow the repository's review authority |
 
 ## Joined-up authority
 
@@ -34,6 +34,15 @@ Each stage passes a concrete object to the next:
 10. Review challenges the complete chain.
 
 A later stage cannot excuse a failed claim owned by an earlier stage. A model observation cannot overrule a failed test. A passing test cannot establish a usability conclusion it never measured.
+
+### Traceability convention (`Refs:`)
+
+Role IDs (`P-01` to `P-11`) stay stable even when a project substitutes its own tools. Projects use the same pattern for product requirements (`R-001`, `R-002`, …) in the Project Brief:
+
+- **Prose:** give each requirement a stable ID in a heading or table row.
+- **Code and tests:** annotate the owning function, test, or journey with a comment or docstring line `Refs: R-001` (optionally with its stack role, e.g. `Refs: R-001, P-04`).
+- **Commits:** end ticket-linked commit messages with `Refs: R-001` so git history joins the chain.
+- **Check:** `PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_playbook.py` verifies both directions here: every `Refs: P-…` resolves to this map, every map ID is claimed by code, tests, templates, or examples, and every `Refs: R-…` in a file that defines requirement rows resolves to one of its rows. Native Python only; no plugin required.
 
 ```mermaid
 flowchart LR

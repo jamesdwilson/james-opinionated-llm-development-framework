@@ -1,4 +1,5 @@
 # Worked adoption: weekly digest preference
+<!-- Refs: P-02, P-03, P-04 (STACK.md) -->
 
 This fictional example shows the cohesive stack applied to an existing Bun web application. Commands and results are illustrative. Its Bugsink integration is a retained historical equivalent, not the current new-install default; see [DIAGNOSTICS.md](../DIAGNOSTICS.md) for the current local-default GlitchTip/MCP direction. It is not evidence that either integration has been installed in a consumer.
 
@@ -8,7 +9,7 @@ This fictional example shows the cohesive stack applied to an existing Bun web a
 |---|---|---|
 | requirements | Project Brief | add the affected requirements and links |
 | BDD | Example Mapping and Given, When, Then | add two journeys |
-| TDD and fast tests | Bun test | keep existing |
+| Test-guided implementation and fast deterministic checks (P-03, P-04) | Bun test | keep existing |
 | browser journeys | Playwright | keep existing |
 | bounded UX review | Midscene through a project script | use as advisory because local human agreement is not yet measured |
 | error capture | isolated Bugsink project | use synthetic error data |
@@ -71,6 +72,16 @@ bun test test/digest-preferences.service.test.ts
 **REFACTOR**
 
 The form-state update was moved into the existing preference-state module. The focused test remained 6 passed, 0 failed.
+
+### Traceability
+
+Both test files open with a back-reference to the brief (`// Refs: R-001, R-002, R-003`), and the implementation carries the same tag. The ticket-linked commit ends with:
+
+```text
+feat: save digest preference with failure recovery
+
+Refs: R-001, R-002, R-003
+```
 
 ## Verification and validation record extract
 

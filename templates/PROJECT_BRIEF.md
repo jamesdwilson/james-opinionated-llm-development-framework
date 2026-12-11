@@ -32,7 +32,7 @@ Stakeholder intent and field experience can justify an explicit engineering rule
 
 ## Requirements
 
-Give each material requirement a stable ID. Use the applicable authority and project vocabulary.
+Give each material requirement a stable ID. Use the applicable authority and project vocabulary. Point code and tests back to those IDs with a comment or docstring line `Refs: R-001` (optionally with the stack role, e.g. `Refs: R-001, P-04`), and end ticket-linked commit messages with `Refs: R-001`. Keep the ID stable when wording changes so links do not rot.
 
 | ID | Requirement | Rationale or authority | Acceptance condition | BDD and evidence links |
 |---|---|---|---|---|
@@ -51,4 +51,5 @@ Give each material requirement a stable ID. Use the applicable authority and pro
 - Each material requirement identifies its rationale or authority.
 - Each material requirement has an evaluable acceptance condition.
 - Each acceptance condition links to BDD examples and suitable evidence.
+- Changed code and tests carry `Refs:` annotations that resolve to the current requirement IDs.
 - Assumptions and unresolved decisions remain visible.

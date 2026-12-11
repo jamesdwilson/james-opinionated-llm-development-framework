@@ -41,6 +41,7 @@ Missing authorization, unavailable tooling, or an unexecuted required role is `b
 ## Working rules
 
 - Read the affected requirements and BDD examples before editing.
+- Annotate changed code and tests with `Refs: <requirement ID>` pointing at the Project Brief, and end ticket-linked commits with `Refs: <requirement ID>`. Keep IDs stable when titles change.
 - Select a batch that advances the current compass or removes a demonstrated blocker to it. State its contribution, sufficient evidence and stopping condition in the existing task; do not add a separate ledger.
 - After a handback, interruption or compaction, reconcile that same compass, accepted results and next eligible action. Do not repeat unchanged green checks or restart product discovery without a material reason.
 - Repair concrete findings and rerun affected evidence. Stop when the agreed claims are supported; change scope through the responsible authority rather than moving the finish line.

@@ -2,6 +2,7 @@
 # doctor: read-only "is this project's environment still qualified?" report.
 # Thin public name over quality-gate/adopt.py's audit mode. Run it any time;
 # it changes nothing.
+# Refs: P-10 (STACK.md)
 import os
 import runpy
 import sys

@@ -13,6 +13,8 @@
 //
 // If any of these cannot be made true yet, keep the test and fix the wiring,
 // not the assertion.
+//
+// Refs: P-04 (STACK.md)
 
 import { describe, it, expect } from 'vitest'
 

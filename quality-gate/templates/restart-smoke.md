@@ -1,4 +1,5 @@
 # The start/restart persistence smoke
+<!-- Refs: P-08 (STACK.md) -->
 
 The smoke proves the ordinary developer path is safe: synthetic state survives
 a normal stop and restart, and everything the project starts also closes.

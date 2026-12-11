@@ -1,6 +1,7 @@
 # Optional quality-gate CI leg. Installed only by `quality-gate/install --ci`.
 # CI is a per-project decision, not a universal requirement. Adopt it when the
 # project wants a clean-room platform claim, and claim exactly that platform.
+# Refs: P-04, P-05, P-06, P-09, P-10 (STACK.md)
 name: Native development checks
 
 on:

@@ -95,17 +95,19 @@ Read:
 
 Create a short adoption map:
 
-| Role | Existing tool or practice | Keep, add, N/A, blocked, or not run | Reason |
-|---|---|---|---|
-| Project Brief | `<value>` | `<decision>` | `<authority or gap>` |
-| BDD discovery | `<value>` | `<decision>` | `<authority or gap>` |
-| Test-guided implementation and fast tests | `<value>` | `<decision>` | `<authority or gap>` |
-| Static checks (format, lint, applicable type diagnostics) | `<value>` | `<decision>` | `<authority or gap>` |
-| Browser journeys | `<value>` | `<decision>` | `<authority or gap>` |
-| Bounded UX review | `<value>` | `<decision>` | `<authority or gap>` |
-| Error capture and recovery | `<value>` | `<decision>` | `<authority or gap>` |
-| Supply-chain checks | `<value>` | `<decision>` | `<authority or gap>` |
-| Candidate evidence and review | `<value>` | `<decision>` | `<authority or gap>` |
+| ID | Role | Existing tool or practice | Keep, add, N/A, blocked, or not run | Reason |
+|---|---|---|---|---|
+| P-01 | Project Brief | `<value>` | `<decision>` | `<authority or gap>` |
+| P-02 | BDD discovery | `<value>` | `<decision>` | `<authority or gap>` |
+| P-03 | Test-guided implementation | `<value>` | `<decision>` | `<authority or gap>` |
+| P-04 | Fast deterministic checks | `<value>` | `<decision>` | `<authority or gap>` |
+| P-05 | Static checks (format, lint, applicable type diagnostics) | `<value>` | `<decision>` | `<authority or gap>` |
+| P-06 | Browser journeys | `<value>` | `<decision>` | `<authority or gap>` |
+| P-07 | Bounded UX review | `<value>` | `<decision>` | `<authority or gap>` |
+| P-08 | Error capture and recovery | `<value>` | `<decision>` | `<authority or gap>` |
+| P-09 | Supply-chain checks | `<value>` | `<decision>` | `<authority or gap>` |
+| P-10 | Candidate evidence | `<value>` | `<decision>` | `<authority or gap>` |
+| P-11 | Final challenge (independent review) | `<value>` | `<decision>` | `<authority or gap>` |
 
 Use the defaults in `STACK.md` for missing roles. Keep sound equivalents. Mark a role N/A only when the product or authorised change genuinely does not exercise it. Missing authorization, unavailable tooling, or an unexecuted required role is blocked or not run. Preserve every role and its disposition in the authoritative adoption map.
 

@@ -26,7 +26,7 @@ Evaluate one exact candidate. Do not substitute environment readiness, a green e
 |---|---|---|---|---|
 | A-001 | `<source and exact criterion>` | `<observable condition>` | `<procedure, actual result, evidence path and revision>` | `<status>` |
 
-Cover every ticket acceptance criterion and each relevant brief constraint. Demonstrate the affected user task. Separate observed task success from an anticipated business or user outcome that requires later measurement.
+Cover every ticket acceptance criterion and each relevant brief constraint. Demonstrate the affected user task. Separate observed task success from an anticipated business or user outcome that requires later measurement. Annotate the owning code, tests, and ticket-linked commits with `Refs: R-001` so each claim traces back to the brief.
 
 - **Conflicts or ambiguity:** `<ticket/brief conflict and responsible decision owner, or none>`
 - **Deferred outcome measurement:** `<measure, owner and when it can be assessed, or none>`

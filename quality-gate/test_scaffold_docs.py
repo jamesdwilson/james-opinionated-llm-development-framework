@@ -1,3 +1,4 @@
+"""Scaffold documentation contract checks (Refs: P-03, P-04, P-07, P-08, P-10, P-11)."""
 import contextlib
 import importlib.util
 import io

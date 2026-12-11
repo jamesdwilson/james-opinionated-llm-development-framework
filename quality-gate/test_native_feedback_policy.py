@@ -2,6 +2,8 @@
 
 Native command strings are inert synthetic owner mappings. These contracts add
 no language adapter and require no native SDK.
+
+Refs: P-04, P-10 (STACK.md)
 """
 import ast
 import contextlib
