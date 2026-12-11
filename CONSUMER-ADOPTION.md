@@ -189,7 +189,7 @@ Bind the result to the evaluated source and environment. Say exactly which scope
 
 ### 6. Hand over daily use
 
-Leave concise repository-local instructions: normal commands, working directories, safety boundaries and known gaps. Daily change verification follows brief → examples → focused TDD → relevant checks → real journey → exact-candidate review. Do not reinstall or fully requalify an unchanged setup for every change.
+Leave concise repository-local instructions: normal commands, working directories, safety boundaries and known gaps. Daily change verification follows brief → examples and expected results → plan the slice and affected checks → implement (RED/GREEN/REFACTOR for reviewed slices; negative or pre-change checks for new autonomous checks) → relevant checks and a real production-build journey → exact-candidate review. Do not reinstall or fully requalify an unchanged setup for every change.
 
 ## Prose/code agreement
 

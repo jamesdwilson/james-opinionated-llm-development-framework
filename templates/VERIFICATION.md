@@ -60,18 +60,30 @@ flowchart LR
     E --> B["bound to the exact revision<br/>and its environment"]
 ```
 
-## TDD record
+## Test-oracle and TDD record
+
+Use the branch that matches how the slice was specified; skip the other without inventing a ceremony.
+
+- **Expected result:** `<observable outcome stated before running the check, linked to the journey or ticket>`
+- **Mode:** reviewed specification (RED, GREEN, REFACTOR) | autonomous loop (predict + negative/pre-change check) | characterisation baseline
+- **Baseline revision:** `<preimplementation identity, or N/A>`
+- **Baseline evidence:** `<RED failure for a reviewed slice, deliberate-break or pre-change failure for a new autonomous check, verified green characterisation, or reason no new check was needed>`
+- **Candidate revision:** `<final revision identity>`
+- **Passing checks:** `<commands and native counts at the candidate revision>`
+- **Oracle owner:** `<protected suite, external contract/schema, human- or reviewer-approved example, production-build journey>`
+- **Refactor:** `<cleanup and green recheck, or none>`
 
 ```mermaid
 flowchart LR
-    RED["RED<br/>meaningful failure"] --> GREEN["GREEN<br/>smallest passing change"] --> REF["REFACTOR<br/>checks stay green"]
+    P["plan + predict expected result"] --> R{"how is the slice<br/>specified?"}
+    R -->|"reviewed check"| G["RED → GREEN → REFACTOR"]
+    R -->|"autonomous loop"| N["implement + prove new check fails"]
+    R -->|"no behaviour change"| C["verify characterisation baseline"]
+    G --> B["candidate checks + external oracles"]
+    N --> B
+    C --> B
+    B --> E["record candidate revision"]
 ```
-
-- **RED revision:** `<preimplementation identity>`
-- **RED:** `<check and meaningful failure, or characterisation exception>`
-- **GREEN revision:** `<final revision identity>`
-- **GREEN:** `<check and result>`
-- **REFACTOR:** `<cleanup and recheck, or none>`
 
 ## Playwright
 

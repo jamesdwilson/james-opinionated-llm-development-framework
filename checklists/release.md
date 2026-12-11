@@ -4,25 +4,30 @@ Use the target repository's own release and approval process. Mark a role N/A on
 
 ```mermaid
 flowchart LR
-    subgraph PROVE["prove"]
-        G["gate green"] --> B["brief mapped"] --> J["journeys passed"]
+    subgraph PROVE["prove the change"]
+        B["brief + expected<br/>examples mapped"] --> K["checks proven to fail<br/>+ affected suites green"]
+        K --> J["external oracles +<br/>production journeys passed"]
     end
-    subgraph BIND["bind"]
-        E["evidence bound<br/>to revision"] --> R["review signed"]
+    subgraph BIND["bind it"]
+        E["evidence bound to<br/>candidate revision"] --> R["independent review"]
     end
-    PROVE --> BIND --> REL["release"]
+    PROVE --> BIND --> REL["release decision"]
 ```
+
+Environment readiness is checked separately first; a green environment gate does not prove the change.
 
 ## Intent and examples
 
 - [ ] The Project Brief identifies authorities, stakeholders, requirements, constraints, acceptance conditions, assumptions, risks, and decisions.
-- [ ] BDD rules, examples, and questions cover the representative slice.
+- [ ] BDD rules, examples, expected observable results, and questions cover the representative slice.
 - [ ] Requirement IDs connect the brief, journeys, checks, and evidence.
 
 ## Implementation
 
-- [ ] Changed behaviour has a meaningful RED record, or behaviour-preserving work has a verified characterisation baseline.
-- [ ] GREEN supplies passing deterministic evidence for the affected acceptance condition at an appropriate layer.
+- [ ] The small design and affected checks were identified before editing, and expected results were stated before running checks.
+- [ ] Changed behaviour has a meaningful RED record, a proven negative/pre-change check for new autonomous-loop tests, or a verified characterisation baseline.
+- [ ] Passing deterministic evidence covers the affected acceptance condition at an appropriate layer.
+- [ ] Release claims rest on expectations owned outside the implementation loop (protected suites, external contracts, reviewed examples, production-build journeys).
 - [ ] Refactoring kept the relevant checks green.
 - [ ] Existing affected test and build requirements passed.
 
@@ -54,7 +59,7 @@ flowchart LR
 
 - [ ] The project-native revision or artefact identity is recorded.
 - [ ] Each final report identifies the evaluated revision and relevant environment, directly or through a run record.
-- [ ] RED is tied to its earlier revision and remains separate from final-revision evidence.
+- [ ] RED or negative-check baselines are tied to their earlier revision and remain separate from final-revision evidence.
 - [ ] A further modification caused affected checks to run again.
 - [ ] Commands, procedures, observed results, reports, and evidence limits are recorded.
 - [ ] Tool substitutions or N/A roles have reasons.

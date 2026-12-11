@@ -31,6 +31,8 @@ native-owner change; appending a good command after a failing old one is not a
 repair. Test both a clean starter and imperfect targets against the same quality
 outcomes, rather than judging success by resemblance to a reference repository.
 
+For a web redesign, identify the shared shell and one feature that can be exercised without it. Use the simplest existing check that exercises the production feature: a focused test, a component harness or a preview route as needed. Verify that a developer can change the feature and run its focused checks without editing the shared router, catalogue or layout. Record the real-shell journey that still needs checking. Keep fixture data and test permissions out of production. Apply this boundary as features change; adoption does not require a full rewrite or a new preview tool.
+
 ## The adoption path
 
 ```mermaid
@@ -97,7 +99,8 @@ Create a short adoption map:
 |---|---|---|---|
 | Project Brief | `<value>` | `<decision>` | `<authority or gap>` |
 | BDD discovery | `<value>` | `<decision>` | `<authority or gap>` |
-| TDD and fast tests | `<value>` | `<decision>` | `<authority or gap>` |
+| Test-guided implementation and fast tests | `<value>` | `<decision>` | `<authority or gap>` |
+| Static checks (format, lint, applicable type diagnostics) | `<value>` | `<decision>` | `<authority or gap>` |
 | Browser journeys | `<value>` | `<decision>` | `<authority or gap>` |
 | Bounded UX review | `<value>` | `<decision>` | `<authority or gap>` |
 | Error capture and recovery | `<value>` | `<decision>` | `<authority or gap>` |
@@ -126,6 +129,8 @@ validate native commands, versions, lock contents or trust. Existing `GATE.md`
 entries are preserved and need manual reconciliation. Optional `--ci` still copies
 the fixed Go/Bun/Node workflow and needs project-specific review; see
 [native ownership](quality-gate/README.md#native-javascript-ownership).
+
+For Bun-owned packages, review Oxfmt check-only formatting, Oxlint without fixes and Microsoft tsgo no-emit diagnostics independently of the native test and build. Lock the tools as owner-approved development dependencies; a missing required tool blocks verification, not permission to fetch a fallback. Plain JS needs no invented TS project. Map actual source directories and TS projects, excluding generated output and neighbouring owners. Keep sound equivalents and preserve existing test, emit and build-mode commands. See [generated defaults](quality-gate/README.md#review-the-generated-defaults-before-running-them).
 
 The same already-read manifests expose optional literal `react`/`react-dom`
 declarations with exact manifest, owner, dependency section and JSON-quoted value.
@@ -194,18 +199,17 @@ The templates may be combined, renamed, or embedded in existing project document
 Follow this chain:
 
 1. identify the affected requirement and acceptance condition;
-2. map rules, examples, and unresolved questions;
+2. map rules, examples, expected observable results, and unresolved questions;
 3. resolve consequential ambiguity or record the responsible assumption;
-4. establish meaningful RED for changed behaviour, or a green characterisation baseline for behaviour-preserving work;
-5. implement the smallest coherent change and reach GREEN;
-6. refactor while relevant checks remain green;
-7. run affected unit, integration, and contract checks;
-8. run the Playwright journey or the target's equivalent browser check;
-9. run bounded Midscene review when the slice contains a useful visual question;
-10. exercise minimal diagnostic capture and independently check recovery when operational errors are in scope;
-11. run the target's dependency and supply-chain checks;
-12. bind each final report to the evaluated revision and relevant environment, keeping RED tied to its earlier revision;
-13. complete the target repository's independent review and release process.
+4. plan the small design up front (boundaries, invariants, dependencies) and identify the existing checks that own the affected behaviour;
+5. state the expected result before running checks; for a reviewed specification use meaningful RED, GREEN and green refactoring, or a verified characterisation baseline for behaviour-preserving work; for an autonomous loop implement the smallest coherent slice and prove each new check fails on a wrong expectation or pre-change behaviour;
+6. run affected unit, integration, and contract checks, keeping release claims on expectations outside the implementation loop (protected suites, external contracts, reviewed examples);
+7. run the production-build Playwright journey or the target's equivalent browser check;
+8. run bounded Midscene review when the slice contains a useful visual question;
+9. exercise minimal diagnostic capture and independently check recovery when operational errors are in scope;
+10. run the target's dependency and supply-chain checks;
+11. bind each final report to the evaluated revision and relevant environment, keeping RED or negative-check baselines tied to their earlier revision;
+12. complete the target repository's independent review and release process.
 
 A failed deterministic check remains a failure. Midscene findings are advisory until the project validates that evaluation setup.
 
@@ -219,6 +223,18 @@ experiments separate from real credentials. Assert presence booleans and use
 allowlisted diagnostics: passing an entire environment mapping to an assertion
 can print its values on failure. Never treat synthetic test logging as proof
 that real environment values are safe to log.
+
+### Asynchronous delivery check
+
+Apply the [asynchronous commits and GitHub updates default](README.md#asynchronous-commits-and-github-updates) using the target's existing host and Git workflow. Identify the snapshot owner, the supported background operations and any required short Git write lock. Keep a single writer for each working tree and shared Git state. A delegated commit uses an isolated immutable snapshot; a shared changing index is not a safe queue.
+
+Before claiming this works in a target, verify within its authorised test scope:
+
+- Delay a push or remote update and show independent development can continue without its uncommitted edits entering the queued snapshot.
+- Check that the remote revision, PR, ticket and review identify the intended commit. A newer revision must receive its own affected checks and review before integration.
+- Fail a push and retry the retained revision safely. Confirm that no work is reported as published or deployed before verification, newer branch work is preserved, and holds and release gates still apply.
+
+Report unsupported operations and unrun checks explicitly. Adopting these instructions alone does not implement background delivery or prove a speed improvement.
 
 ## 5. Report the result
 
@@ -243,8 +259,10 @@ Read STACK.md, then inspect the target's own instructions and tools.
 Map every stack role to an existing equivalent, a justified default, N/A,
 blocked, or not run. Give the reason for every disposition.
 Keep sound equivalents and add only missing roles within current authority.
-Apply Project Brief, BDD, TDD, deterministic checks, Playwright, bounded Midscene,
+Apply Project Brief, BDD, test-guided implementation, deterministic checks, Playwright, bounded Midscene,
 minimal diagnostics and recovery, supply-chain checks, and revision-bound evidence to one
-representative slice. Run the target repository's required checks and report
+representative slice. Plan the design and affected checks up front, state expected results before checking,
+use RED/GREEN/REFACTOR for reviewed specifications and negative checks for autonomous loops, and keep release
+claims on expectations outside the implementation loop. Run the target repository's required checks and report
 results, evidence limits, substitutions, and unresolved risks.
 ```

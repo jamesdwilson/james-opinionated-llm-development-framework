@@ -26,13 +26,21 @@ This file separates authorities, empirical findings, tool capabilities, engineer
 
 **Boundary:** The exact BDD syntax, scenario count, and sequencing are James's stack choices.
 
-## TDD and test strength
+## Test-guided implementation and test strength
 
-**Practice:** Use RED, GREEN, REFACTOR for changed behaviour, then run affected broader checks.
+**Practice:** Plan the small design and affected checks up front, write down the expected observable result before checking, and prove new checks can fail. Use full RED, GREEN, REFACTOR when a human or reviewed specification owns the failing check first; in autonomous loops, demonstrate a negative or pre-change failure for new checks instead of mandating step-by-step ceremony.
 
-**Empirical evidence:** Across 20 diverse web applications, TDDev reports accuracy gains of 15.5 to 23.7 percentage points with sufficiently capable backbones; a stronger tester restored positive gains for a lower-capability backbone. [[15]](https://arxiv.org/abs/2605.17242) TENET reports benefits from representative developer-written tests, test-guided retrieval, and iterative failure analysis. [[12]](https://arxiv.org/abs/2509.24148) TestSuiteBench reports difficulty generating strong repository-level suites from specifications. [[11]](https://arxiv.org/abs/2610.13065)
+**Empirical evidence:** Across 20 diverse web applications, TDDev reports accuracy gains of 15.5 to 23.7 percentage points with sufficiently capable backbones; a stronger tester restored positive gains for a lower-capability backbone. [[15]](https://arxiv.org/abs/2605.17242) TENET reports benefits from representative developer-written tests, test-guided retrieval, and iterative failure analysis. [[12]](https://arxiv.org/abs/2509.24148) TestSuiteBench reports difficulty generating strong repository-level suites from specifications. [[11]](https://arxiv.org/abs/2610.13065) Counter-evidence qualifies incremental agent-loop TDD: ProgramBench found mandated test-first lowered pass rate (52.4% to 48.8%) and raised cost 55% on 192 one-shot black-box tasks with one model [[48]](https://github.com/kunchenguid/programbench-bench/blob/main/blog/does-tdd-help-coding-agents/index.md); an exploratory blinded comparison found no quality or mutation-score gain [[49]](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html); and Dan Luu's practitioner evaluations found TDD prompting underperformed default prompting despite doubling test count. [[60]](https://danluu.com/agentic-testing/)
 
-**Boundary:** Full RED, GREEN, REFACTOR and the exact layer split are James's stack choices. The studies support conditional test-guided repair and do not establish universal benefit or one superior sequence.
+**Boundary:** Neither full RED, GREEN, REFACTOR nor an autonomous alternative is universally superior. The studies cover different tasks, models and oracles; keep them within their studied scope.
+
+## Oracle independence and agent-written tests
+
+**Practice:** Treat agent-written tests as specifications and a map of behaviour, not independent proof. Verification rests on expectations owned outside the implementation loop: protected suites, external contracts, human- or reviewer-approved examples, and production-build journeys.
+
+**Empirical and field evidence:** TDFlow resolved 94.3% of SWE-bench Verified issues with human-written tests versus 68.0% with self-generated tests, rising to 93.3% when generated tests were valid fail-before/pass-after reproductions. [[56]](https://arxiv.org/abs/2510.23761) TDAD found procedural TDD prompting without test context raised test-level regressions from 6.08% to 9.94%, while a source-to-test map cut them to 1.82%; instance-level regression rates and resolution did not improve. [[57]](https://arxiv.org/abs/2603.17973) Chen et al. (v3) found encouraging or discouraging agent test-writing changed resolved totals by 0–13 out of 500 per model with no statistically significant difference while raising resource use for three models. [[58]](https://arxiv.org/abs/2602.07900) Banik et al. found 80.2% of 86,156 agent test-file patches had weak or no explicit oracle signals. [[59]](https://arxiv.org/abs/2606.18168) Practitioner reports likewise separate green unit suites from boundary verification. [[61]](https://stack72.dev/your-agent-written-tests-arent-real-tests/)
+
+**Boundary:** TDFlow, TDAD and Chen et al. ran on SWE-bench Verified, which OpenAI retired over test-quality and contamination concerns [[53]](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified); treat them as directional mechanism evidence. EXACT Coding supplies the practitioner predict-before-check habit without independent empirical validation here. [[62]](https://www.codecentric.de/en/knowledge-hub/blog/exact-coding-with-ai) See [`model-evaluation-and-tdd.md`](model-evaluation-and-tdd.md) for the full synthesis.
 
 ## Structure as specification
 

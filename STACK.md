@@ -8,8 +8,9 @@ This file defines the default roles and how they connect. Keep sound equivalents
 |---|---|---|---|---|
 | Project Brief | requirements, context, constraints, acceptance | Markdown template | standards and research | keep an equivalent requirements source |
 | BDD discovery | rules, examples, questions, scenarios | Example Mapping and Given, When, Then | practitioner method with adjacent empirical support | keep an equivalent scenario practice |
-| TDD implementation | short implementation feedback loop | RED, GREEN, REFACTOR | James's stack choice with related empirical support | keep an established test-guided loop if it provides the same discipline |
+| Test-guided implementation | short feedback loop with an honest oracle | plan slice + affected checks, predict expected result, prove new checks fail; RED, GREEN, REFACTOR for reviewed slices | James's stack choice with related empirical support | keep an established test-guided loop if it provides the same discipline |
 | Fast deterministic checks | rules, boundaries, contracts | Bun test for new JS/TS work | documented capability | use the repository's native runner |
+| Bun JS/TS static checks | formatting, lint rules, project type diagnostics | Oxfmt (`--check`), Oxlint (no fixes), Microsoft tsgo (`--noEmit` for a configured TS project) | James's stack choice | keep sound owner-approved equivalents; not a substitute for build or tests |
 | Browser journeys | rendered, stateful behaviour | Playwright | maintainer guidance and documented capability | keep an established browser runner with equivalent coverage |
 | Bounded UX review | visible clarity and friction | Midscene with Playwright | documented capability; advisory until locally validated | use human review or a validated equivalent |
 | Diagnostics and recovery | minimal failure context and recovery evidence | native checks; GlitchTip + MCP, local default with optional cloud | selected design; deployment and integration unverified | user chooses hosting; preserve approved equivalents |
@@ -22,9 +23,9 @@ This file defines the default roles and how they connect. Keep sound equivalents
 Each stage passes a concrete object to the next:
 
 1. The Project Brief supplies requirement IDs and acceptance conditions.
-2. BDD examples expose interpretations, edge cases, and open questions.
-3. TDD turns one example or rule into an executable implementation step.
-4. Deterministic checks own claims that can be computed or asserted.
+2. BDD examples expose interpretations, edge cases, open questions and expected observable results.
+3. Test-guided implementation plans the small design and affected checks up front, then implements the slice with checks proven to fail (RED first for reviewed slices; a negative or pre-change check for autonomous loops).
+4. Deterministic checks own claims that can be computed or asserted; release claims rest on expectations owned outside the implementation loop (protected suites, external contracts, reviewed examples and production-build journeys).
 5. Playwright owns rendered interaction and browser state.
 6. Midscene adds bounded observations about visible clarity.
 7. Minimal diagnostics expose failure context; native tests separately prove recovery. See [DIAGNOSTICS.md](DIAGNOSTICS.md).
@@ -37,13 +38,13 @@ A later stage cannot excuse a failed claim owned by an earlier stage. A model ob
 ```mermaid
 flowchart LR
     subgraph SPEC["specify"]
-        B["brief"] --> BD["bdd"]
+        B["brief"] --> BD["bdd + expected results"]
     end
     subgraph BUILD["build"]
-        TD["tdd + fast tests"]
+        TD["plan + expected result<br/>+ checks proven to fail"]
     end
     subgraph EXER["exercise"]
-        PJ["playwright"] --> MS["midscene"] --> BS["diagnostics + recovery"]
+        PJ["production-build playwright<br/>+ external oracles"] --> MS["midscene"] --> BS["diagnostics + recovery"]
     end
     subgraph ASSURE["assure"]
         SC["supply chain"] --> EV["verification record"] --> RV["review"]
@@ -51,14 +52,21 @@ flowchart LR
     SPEC --> BUILD --> EXER --> ASSURE
 ```
 
+## Delivery scheduling
+
+Use the [asynchronous commits and GitHub updates default](README.md#asynchronous-commits-and-github-updates) to separate independent development from remote synchronisation. Keep candidate evidence and review bound to immutable revisions. The host owns scheduling; this playbook adds no controller. Verify support with the [adoption check](ADOPT.md#asynchronous-delivery-check).
+
 ## Default commands for a new Bun project
 
-Adapt paths and scripts to the target repository.
+Adapt paths and scripts to the target repository. Lock `oxfmt`, `oxlint` and, for TypeScript projects, `@typescript/native-preview` in the owning package. Run their local binaries in check mode after a frozen install. Keep emit, declarations and project-reference builds on the compatible native build path; do not assume tsgo can replace `tsc -b`.
 
 ```bash
-bun install
+bun install --frozen-lockfile
+./node_modules/.bin/oxfmt --check ./src
+./node_modules/.bin/oxlint --deny-warnings ./src
+./node_modules/.bin/tsgo --noEmit -p tsconfig.json  # configured TS project only
 bun test
-bunx playwright test
+./node_modules/.bin/playwright test
 bun audit
 ```
 
@@ -115,10 +123,10 @@ Missing authorization, unavailable tooling, or an unexecuted required role is `b
 
 ## Evidence binding
 
-Each final-result artefact identifies the evaluated revision directly or links to a run record containing the revision and relevant environment. Record RED against its earlier revision separately. A further modification invalidates affected final evidence and requires those checks to run again.
+Each final-result artefact identifies the evaluated revision directly or links to a run record containing the revision and relevant environment. Record RED or a negative-check baseline against its earlier revision separately. A further modification invalidates affected final evidence and requires those checks to run again.
 
 ```mermaid
 flowchart LR
-    RED["RED<br/>earlier revision<br/>kept separate"] --> MOD["change, patch,<br/>modification"] --> GREEN["GREEN<br/>final revision<br/>evidence bound here"]
+    RED["RED or negative check<br/>earlier revision<br/>kept separate"] --> MOD["change, patch,<br/>modification"] --> GREEN["passing checks<br/>final revision<br/>evidence bound here"]
     GREEN -->|further modification| INV["affected evidence invalidated<br/>checks run again"]
 ```

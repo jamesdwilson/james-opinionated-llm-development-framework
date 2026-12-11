@@ -2,6 +2,16 @@
 
 A playbook for developers and coding agents: turn a project brief into small, testable changes, then review the evidence before calling them done.
 
+## TDD? BDD? What do LLMs perform best with?
+
+Short answer: neither acronym is a magic spell you cast on the model.
+
+- **BDD tells the LLM what to build.** "Make checkout simple" is too fuzzy to test. "A signed-out user adds a second item and sees the basket total update" gives it something concrete. Map the rules, examples and open questions, and write down the expected result before anyone runs a check. ([BDD and Example Mapping](#stack-bdd))
+- **TDD only helps when the test means something.** Telling an agent "always write the test first" often makes it write weak tests, stop early because they pass, or burn tokens without fixing more bugs. Use RED → GREEN → REFACTOR when a human or reviewer owns the failing check. In an autonomous loop, plan the small design up front, implement the smallest slice, and prove each new check fails on a wrong expectation or the old behaviour. ([Test-guided implementation](#stack-tdd))
+- **Do not let the agent mark its own homework.** An LLM can write the code and a test that agrees with its own mistake, and both will pass together. Let its tests guide the work; let protected suites, contracts, reviewed examples and a real journey through the production build decide whether it is done. ([Deterministic tests](#stack-deterministic-tests))
+
+**In practice:** BDD examples with expected results up front, small slices with checks proven to fail, and an independent judge before calling anything done. The [research synthesis](research/model-evaluation-and-tdd.md) has the receipts.
+
 ## Two separate decisions
 
 - **Is the environment ready?** Can this project reliably install dependencies, build, run and execute its checks in the stated environment? A reliable test setup does not guarantee that the tests cover the requirements.
@@ -24,6 +34,28 @@ The subject is **one exact revision**, not the environment or the project as a w
 Use [`templates/VERIFICATION.md`](templates/VERIFICATION.md) to connect **criterion → check → observed result → exact revision**. Mark each required claim **supported**, **failed** or **unproven**. Missing evidence is unproven, not a pass. A ticket that conflicts with the brief needs the responsible owner's decision, not a silent reinterpretation by the agent.
 
 Keep the conclusions separate: **environment ready**, **change accepted**, and **user outcome demonstrated** are different claims. Passing the existing suite or verifying evidence provenance cannot replace this comparison. Accept only when required claims are supported or explicitly changed or excepted by the responsible authority; disclose any outcome measurement that remains deferred.
+
+## Design for independent change
+
+- **Separate concerns; keep related decisions together.** Cohesion means the parts of a module serve the same purpose. Low coupling means other modules need little knowledge of its internals. Draw boundaries around decisions likely to change independently, rather than making a new layer for each step of a workflow. IEEE's SWEBOK collects the design principles; Parnas illustrates the trade-off by comparing two designs for the same program. [[39]](https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf#page=86) [[40]](https://doi.org/10.1145/361598.361623)
+- **Make dependencies explicit.** When a capability needs storage, a clock or another service, expose only the operations it needs. Cockburn's ports-and-adapters pattern lets a test supply an alternative implementation through the same interface. Use this at meaningful boundaries, without adding an interface to every function. [[41]](https://alistair.cockburn.us/hexagonal-architecture)
+- **Check what can change independently.** Ask whether a developer can implement and test one behaviour without editing an unrelated component or waiting for another team. DORA uses independent testability as a sign of loose coupling. Its delivery research supports aiming for that capability; it does not establish that more parallel workers will improve a given project. [[42]](https://dora.dev/capabilities/loosely-coupled-teams/)
+- **Deliver small slices and integrate early.** Choose a small observable user action. Test it in isolation where useful, then exercise it with its real dependencies at the earliest authorised point. Integration and public release are separate decisions. Long-lived previews alone can hide incompatible assumptions. [[43]](https://dora.dev/capabilities/working-in-small-batches/) [[44]](https://martinfowler.com/articles/continuousIntegration.html)
+- **Prefer the simplest design that meets the need.** Reuse the existing module and test tools when they provide the required boundary. Add a framework, separate service or preview application only for a concrete unmet need. The Agile Manifesto identifies simplicity and working software as guiding values. [[45]](https://agilemanifesto.org/principles.html)
+
+**Web example:** A gallery can change its layout without changing how a drawing tool handles strokes. The drawing tool can test undo with in-memory storage while the gallery changes. A preview page is one option; an existing component test can suffice. Reuse the production feature code, then check the real journey: open the tool, draw, leave, return and recover the picture. That last check can catch storage or navigation defects that the isolated test cannot.
+
+## Asynchronous commits and GitHub updates
+
+**Adopted engineering default:** keep independent development moving while commits, pushes, PR updates and ticket updates are processed. The aim is to reduce waiting; no measured speed improvement is claimed. This is James's workflow choice, not a capability supplied by this playbook.
+
+- Capture small, consistent, ticket-linked checkpoints. Serialise staging and commits in the owning checkout. A background committer needs an isolated, immutable snapshot and its own Git state; it must never stage a developer's changing working tree.
+- Push completed commit IDs and update their linked PRs and tickets through the host's supported background workflow. Independent development can continue while this work, network requests or review are pending. Work that needs the unaccepted change still follows its dependency and integration rules.
+- Tie local checks, review and publication results to the exact revision. A later edit does not inherit an earlier review. Preserve required commit checks, independent review, merge and deployment gates, protected edits and human holds.
+- Report a failed push as unpublished work. Retain the exact pending revision for a safe retry; preserve newer branch work and never force-push or claim completion to hide a sync failure. Keep development, review, merge and live deployment states distinct on GitHub.
+- Reuse native host and repository tools. Document an unsupported background step as a gap; do not add another AI controller or polling loop merely to implement this policy. Measure waiting time and correct delivery before claiming a speed gain.
+
+Use the [adoption checks](ADOPT.md#asynchronous-delivery-check) before claiming a target implements this default. The [agent template](templates/AGENTS.md) carries the short operating rule.
 
 ## Start here
 
@@ -106,22 +138,53 @@ agent success. The [research note](research/language-and-feedback.md) separates
 strong typing, annotations, feedback, exposure and evidence limits. Transfer to
 the current pinned agent remains unknown.
 
+## Execution parameters proposal
+
+The [execution-parameters research note](research/execution-parameters.md) proposes
+portable authority, dependency, ownership and evidence principles alongside
+project-calibrated numerical settings. The inspected studies show conditional
+coordination outcomes. Applicable worker budgets and reporting/recovery intervals
+remain unknown. Model-selection and handoff advice stays platform-neutral: reuse
+host capabilities rather than prescribe separate routing software. This
+documentation proposal awaits an adoption decision.
+[[37]](https://arxiv.org/html/2512.08296v3) [[38]](https://arxiv.org/html/2603.21489v2)
+
+### Model selection and sub-agents
+
+**Why this is research-informed:**
+
+- *Towards a Science of Scaling Agent Systems* finds that coordination benefits depend on task structure, model capability and architecture; some evaluated settings become worse with multiple agents. This supports choosing delegation for the actual task, not assuming more workers are better. [[37]](https://arxiv.org/html/2512.08296v3)
+- *Effective Strategies for Asynchronous Software Engineering Agents* reports gains from a workflow combining dependency-aware delegation, isolated workspaces and test-verified integration. It also reports higher API costs and longer end-to-end runtimes than the corresponding single-agent baselines in its main comparisons (Table 2). This supports deliberate coordination and judging the complete result, rather than counting active workers or assuming parallelism saves money. The study does not isolate each workflow element's causal contribution. [[38]](https://arxiv.org/html/2603.21489v2)
+
+The practical inference is to start simple and add coordination when the task justifies it. The inspected evidence does **not** establish a universally best model, reasoning-effort setting, worker count or cost per accepted change. A capable-generalist baseline, bounded escalation and our one-writer rule are engineering choices informed by those findings, not independently proven optima. Keeping host-native mechanisms instead of adding routing software is our scope and simplicity choice, not an experimentally established winner.
+
+The following are proposed engineering defaults, not a measured universal optimum:
+
+- **Start with one capable generalist.** Choose the model and reasoning budget for the project's acceptance criteria, privacy constraints and spending limits. Compare the total cost of an accepted result, including failed attempts and review, rather than token prices alone. This framework prescribes no model brand or maximum-effort default.
+- **Escalate for a reason.** Use applicable native checks first. Request more reasoning, a different capability or a stronger model when an observed failure or consequential uncertainty justifies it. Keep retries bounded and respect the project's approval and provider boundaries.
+- **Delegate selectively.** Use sub-agents for useful independent research, separate-resource implementation or an independent review. Do small mechanical edits directly. Give each worker a bounded task, necessary context, permitted tools and a named result consumer. Keep one writer per resource and verify returned evidence before accepting the result.
+- **Keep the mechanism in the host.** Reuse supported model-selection, effort and delegation controls. A prose instruction cannot supply a missing capability or guarantee that a model handoff preserves context, tools or permissions.
+
+**Recommended home:** explain the reasoning and evidence limits here; put only the short, project-approved operating rules in the target repository's `AGENTS.md`, using `templates/AGENTS.md`. Keep actual model identifiers, effort settings and spending controls in the host's configuration. This proposal does not itself change that template, adopt agent instructions or implement model selection.
+
+*Routing scope note:* no separate router is part of this stack. This review has not established a routing cost/quality benefit for this framework's coding workload; that is not a claim that routing research does not exist. Router selection, installation and integration remain outside scope.
+
 ## The workflow
 
-Our chosen sequence is **brief → examples → TDD → complementary checks → revision-bound evidence → independent review**. Research supports parts of it, not the complete package; see [the evidence and its limits](#what-the-research-does-and-does-not-prove).
+Our chosen sequence is **brief → examples + expected results → plan the slice and affected checks → implement → affected checks and a real production-build journey → revision-bound evidence → independent review**. Research supports parts of it, not the complete package; see [the evidence and its limits](#what-the-research-does-and-does-not-prove).
 
 The diagram groups the roles, not a requirement to install every tool. Select checks for the task and record what applies, what ran and what remains unproven.
 
 ```mermaid
 flowchart LR
     subgraph SHAPE["shape it"]
-        B["Project Brief"] --> D["BDD examples"]
+        B["Project Brief"] --> D["BDD examples<br/>+ expected results"]
     end
     subgraph PROVE["prove it"]
-        T["TDD"] --> U["unit, integration,<br/>contract checks"]
+        T["plan slice +<br/>affected checks"] --> U["implement +<br/>unit, integration,<br/>contract checks"]
     end
     subgraph FEEL["exercise it"]
-        P["Playwright journeys"] --> M["Midscene UX"] --> X["diagnostics + recovery"]
+        P["production-build<br/>Playwright journeys"] --> M["Midscene UX"] --> X["diagnostics + recovery"]
     end
     subgraph BIND["bind it"]
         S["supply chain"] --> E["revision-bound evidence"] --> R["independent review"]
@@ -159,7 +222,7 @@ Treat the stack as a useful default, not a rule you have to follow. It does not 
 | --- | --- |
 | [Project Brief](#stack-project-brief) | Define users, outcomes, constraints and acceptance conditions. |
 | [BDD and Example Mapping](#stack-bdd) | Clarify rules, examples and open questions before implementation. |
-| [TDD](#stack-tdd) | Demonstrate missing behaviour, implement it, then refactor. |
+| [Test-guided implementation](#stack-tdd) | Plan up front, prove checks can fail, and use RED, GREEN, REFACTOR where a reviewed check leads. |
 | [Deterministic tests](#stack-deterministic-tests) | Check rules, boundaries and contracts reproducibly. |
 | [Bun](#stack-bun) | Default JavaScript runtime, package manager and test runner. |
 | [Playwright](#stack-playwright) | Exercise user-visible behaviour in a browser. |
@@ -192,35 +255,71 @@ BDD turns fuzzy language into examples people can actually discuss. "Make checko
 ```mermaid
 flowchart LR
     R["requirement"] --> E["rules + examples<br/>+ open questions"]
-    E --> G["given, when, then"]
-    G --> N["normal, boundary,<br/>failure, recovery"]
+    E --> X["expected observable<br/>result per example"]
+    X --> G["given, when, then:<br/>normal, boundary,<br/>failure, recovery"]
 ```
 
 Use Example Mapping for discovery. [[13]](https://cucumber.io/docs/bdd/example-mapping/) NASA supports operational scenarios as part of understanding expected use. [[2]](https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf) TiCoder and ClarifyGPT provide empirical support for concrete tests and targeted clarification within their studied tasks. [[7]](https://arxiv.org/abs/2404.10100) [[8]](https://arxiv.org/abs/2310.10996)
 
+Write the observable expected result beside each example before anyone runs a check. That predict-before-check habit comes from EXACT Coding's practitioner workflow (Example Mapping, a human-verified test list, then test-first increments); we keep the habit without adopting another framework or gate. [[62]](https://www.codecentric.de/en/knowledge-hub/blog/exact-coding-with-ai)
+
 Use [`templates/JOURNEYS.md`](templates/JOURNEYS.md).
 
 <a id="stack-tdd"></a>
-### 3. TDD: RED, GREEN, REFACTOR
+### 3. Test-guided implementation
 
-TDD makes the model show the problem before it fixes it. RED proves the check can catch the missing or broken behaviour. GREEN shows that the smallest repair satisfies the relevant checks. REFACTOR cleans things up without losing that evidence.
+Tests help most when they check what the user actually needs, rather than what the code happens to do. The trap is treating "write more tests" or "always do TDD" as a magic ritual. An agent left to grade its own homework can write a test that agrees with its own mistake, stop early because its weak tests pass, or burn tokens without fixing more bugs.
+
+The research points to a simpler rule: decide what "working" looks like before you run anything, plan the small design up front, and make sure every new check can actually fail. Then:
+
+- **Human-paired or reviewed specification:** use RED, GREEN, REFACTOR. Write or identify the meaningful failing check first, make the smallest coherent change that satisfies it, and refactor while checks stay green.
+- **Autonomous agent loop:** skip the step-by-step TDD ceremony. Implement the smallest coherent slice, prove each new check fails on a wrong expectation or the pre-change behaviour, and run the affected checks plus the real production-build journey.
 
 ```mermaid
 flowchart LR
-    RED["RED<br/>prove the check<br/>can fail"] --> GREEN["GREEN<br/>smallest change<br/>that passes"] --> REF["REFACTOR<br/>clean up,<br/>checks stay green"]
-    REF -->|next behaviour| RED
+    P["plan small design +<br/>affected checks"] --> X["write down expected<br/>result before running"]
+    X --> R{"how is the slice<br/>specified?"}
+    R -->|"reviewed check"| G["RED → GREEN → REFACTOR"]
+    R -->|"autonomous loop"| N["implement smallest slice +<br/>prove new checks fail"]
+    R -->|"no behaviour change"| C["verify green<br/>characterisation baseline"]
+    G --> B["affected checks +<br/>production-build journey"]
+    N --> B
+    C --> B
+    B --> V{"green on external<br/>oracles?"}
+    V -->|"no: repair"| P
+    V -->|"yes"| E["bind evidence to<br/>candidate revision"]
 ```
 
-**Under the hood:** write or identify a meaningful failing check for the behaviour being changed. Make the smallest coherent change that satisfies it. Clean up only while the relevant checks stay green. If behaviour should not change, start from a verified green characterisation instead of manufacturing a failure.
+If behaviour should not change, start from a verified green characterisation instead of manufacturing a failure.
 
-Across 20 diverse web applications, TDDev reports accuracy gains of 15.5 to 23.7 percentage points with sufficiently capable backbones; a stronger tester restored positive gains for a lower-capability backbone. [[15]](https://arxiv.org/abs/2605.17242) TENET reports benefits from representative developer-written tests, retrieval guided by tests, and iterative failure analysis. [[12]](https://arxiv.org/abs/2509.24148) TestSuiteBench shows that coding agents still struggle to create strong repository-level test suites from specifications. [[11]](https://arxiv.org/abs/2610.13065)
+**What the evidence says in plain terms:**
 
-Full RED, GREEN, REFACTOR is the chosen operating discipline here. The research supports test-guided repair in the settings it studied. It does not prove that the complete sequence is universally best.
+- **Telling an agent to "do TDD" does not make it reliable.** On 192 one-shot black-box tasks with one model, a strict test-first prompt lowered pass rates and raised cost by 55% as agents stopped early on weak tests they wrote themselves [[48]](https://github.com/kunchenguid/programbench-bench/blob/main/blog/does-tdd-help-coding-agents/index.md). A small blinded comparison (three tasks, LLM judge) ranked non-TDD solutions slightly higher on design and test quality, with both non-TDD runs planning the full design up front [[49]](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html), and Dan Luu found TDD prompting doubled test count while underperforming default prompting [[60]](https://danluu.com/agentic-testing/). Tests still help when they are representative and feedback is specific [[11]](https://arxiv.org/abs/2610.13065) [[12]](https://arxiv.org/abs/2509.24148) [[15]](https://arxiv.org/abs/2605.17242).
+- **Knowing which tests to run beats barking orders.** In TDAD, a simple map from source files to tests cut test-level regressions from 9.94% under a procedural TDD prompt to 1.82%, though overall resolution did not move [[57]](https://arxiv.org/abs/2603.17973).
+- **A test that genuinely reproduces the bug works, whoever wrote it.** TDFlow resolved 94.3% of benchmark issues with human-written tests and 68.0% with self-written ones, but reached 93.3% when its generated tests were valid fail-before/pass-after reproductions [[56]](https://arxiv.org/abs/2510.23761). Those studies used SWE-bench Verified, which OpenAI later retired over test-quality and contamination problems, so treat them as evidence about how agents behave, not league-table scores [[53]](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified).
+
+None of this proves one universal sequence. Use RED, GREEN, REFACTOR where a reviewed check leads; use up-front design, prediction, negative checks and boundary verification in autonomous loops. See [`research/model-evaluation-and-tdd.md`](research/model-evaluation-and-tdd.md) for the full numbers and benchmark-reading rules (SWT-Bench, coverage vs mutation, fail-before/pass-after limits, and contamination). [[46]](https://arxiv.org/abs/2406.12952) [[47]](https://swtbench.com/) [[50]](https://arxiv.org/html/2410.00752v2) [[51]](https://arxiv.org/html/2605.18004) [[52]](https://arxiv.org/html/2501.10711v4) [[54]](https://livecodebench.github.io/) [[55]](https://arxiv.org/html/2610.12289)
 
 <a id="stack-deterministic-tests"></a>
 ### 4. Deterministic tests
 
-Deterministic tests check observable behaviour under controlled inputs and conditions. For example, a persistence test can check whether a saved preference survives restart. A reproducible pass establishes only what its assertions actually cover.
+Deterministic tests check observable behaviour under controlled inputs and conditions. For example, a persistence test can check whether a saved preference survives restart.
+
+A green run only proves what its assertions actually check. When the same agent writes both the code and the test, it can bake its own misunderstanding into both. Across 86,156 agent-authored test-file patches, 80.2% had weak or no explicit checks on the expected result [[59]](https://arxiv.org/abs/2606.18168). In 5,000 recorded agent runs, pushing agents to write more tests did not significantly change how many issues they resolved, while raising cost for three models [[58]](https://arxiv.org/abs/2602.07900). In practitioner reports, thousands of green agent-written unit tests still missed real defects that end-to-end user journeys caught [[61]](https://stack72.dev/your-agent-written-tests-arent-real-tests/).
+
+So let the agent's own tests guide its work, but do not let them be the only judge. Prove each new test fails on a wrong expectation or the old behaviour, and base release claims on expectations the agent cannot quietly rewrite: protected test suites, external contracts or schemas, examples a person or reviewer signed off, and a real journey through the production build.
+
+```mermaid
+flowchart LR
+    subgraph SELF["inside the edit: guides the agent"]
+        A["agent writes code + tests"] --> N["prove new checks fail<br/>on wrong or old behaviour"]
+    end
+    subgraph EXT["outside the edit: decides done"]
+        O1["protected suites"] --- O2["external contracts<br/>+ reviewed examples"]
+        O2 --- O3["production-build<br/>browser journey"]
+    end
+    SELF --> EXT --> D["accept or reject"]
+```
 
 **Under the hood:** use the simplest test that can answer the question reliably:
 
@@ -229,7 +328,7 @@ flowchart LR
     U["unit<br/>pure rules"] --> I["integration<br/>persistence, services"] --> C["contract<br/>schemas, interfaces"] --> B["browser<br/>rendered journeys"]
 ```
 
-Program structure can also reduce ambiguity for coding agents. Skeleton Coding reports benefits from structural specifications in its evaluated settings. [[14]](https://arxiv.org/abs/2610.38214)
+Test level is not independence: a browser test written to match the agent's own wrong assumption is still self-graded. Program structure can also reduce ambiguity for coding agents. Skeleton Coding reports benefits from structural specifications in its evaluated settings. [[14]](https://arxiv.org/abs/2610.38214)
 
 The exact split is a stack convention. Keep an existing test layer when it already answers the same question cleanly.
 
@@ -319,7 +418,7 @@ The release-age filter applies during new resolution. It does not go back and ju
 
 Evidence tied to the build gets rid of the vague "it passed on my machine yesterday" claim. Every test result points to the exact commit, build, commands, and environment that produced it.
 
-**Under the hood:** record the project-native revision identity, exact commands or procedures, observed results, report locations, relevant environment facts, and evidence limits. Use a clean commit, release artefact, or another identity the project already trusts. SLSA provenance provides a model for connecting an artefact to its build context. [[24]](https://slsa.dev/spec/v1.2/provenance) A controlled traceability experiment found maintenance benefits for its participants and projects. [[5]](https://www.patrickmaeder.de/pdf/ICSM2012_maeder_egyed_AssessingEffectOfRequirementsTraceability.pdf) An industrial multi-case study documents both the use and communication limits of tests as requirements. [[6]](https://doi.org/10.1016/j.infsof.2016.03.008)
+**Under the hood:** record the project-native revision identity, exact commands or procedures, observed results, report locations, relevant environment facts, and evidence limits. Use a clean commit, release artefact, or another identity the project already trusts. Keep baseline or negative checks (RED runs and deliberate-break checks on earlier revisions) tied to the revision where they ran; final claims belong to the evaluated candidate revision. SLSA provenance provides a model for connecting an artefact to its build context. [[24]](https://slsa.dev/spec/v1.2/provenance) A controlled traceability experiment found maintenance benefits for its participants and projects. [[5]](https://www.patrickmaeder.de/pdf/ICSM2012_maeder_egyed_AssessingEffectOfRequirementsTraceability.pdf) An industrial multi-case study documents both the use and communication limits of tests as requirements. [[6]](https://doi.org/10.1016/j.infsof.2016.03.008)
 
 Use [`templates/VERIFICATION.md`](templates/VERIFICATION.md).
 
@@ -349,9 +448,11 @@ Keep sound existing tools and record their roles in the stack map. Add only what
 
 **Use tests to guide implementation.** TENET describes “defining tests as executable specifications” and reports improvements on RepoCod and RepoEval with representative tests, retrieval and iterative failure analysis. That supports test-guided generation in those settings, not a universal verdict on full RED/GREEN/REFACTOR. [[12]](https://arxiv.org/abs/2509.24148)
 
+**Do not let the agent grade its own homework.** Across TDFlow, TDAD, Chen et al. and Banik et al., what helped was a check that genuinely reproduces the bug, knowing which tests cover the change, and keeping final expectations outside the implementation loop. Test volume and RED/GREEN narration on their own did not. [[56]](https://arxiv.org/abs/2510.23761) [[57]](https://arxiv.org/abs/2603.17973) [[58]](https://arxiv.org/abs/2602.07900) [[59]](https://arxiv.org/abs/2606.18168)
+
 **Keep the conclusion proportional to the evidence.** The full workflow and tool defaults are our engineering choices. The cited engineering reports describe experience, not controlled proof of this framework. A capability page establishes a supported function, not superiority; a study supports only the tasks, population and measures it examined.
 
-[`research/practice-map.md`](research/practice-map.md) separates standards and handbook guidance, empirical studies, documented capabilities, engineering reports and our stack choices.
+[`research/practice-map.md`](research/practice-map.md) separates standards and handbook guidance, empirical studies, documented capabilities, engineering reports and our stack choices. [`research/model-evaluation-and-tdd.md`](research/model-evaluation-and-tdd.md) synthesises the agent-testing and TDD evidence.
 
 ## Repository map
 
@@ -365,6 +466,7 @@ Keep sound existing tools and record their roles in the stack map. Add only what
 - [`checklists/release.md`](checklists/release.md): cohesive-stack completion check.
 - [`examples/cohesive-adoption.md`](examples/cohesive-adoption.md): worked example.
 - [`research/practice-map.md`](research/practice-map.md): evidence map and limits.
+- [`research/model-evaluation-and-tdd.md`](research/model-evaluation-and-tdd.md): test-oracle and agent-loop TDD synthesis.
 - [`research/sources.json`](research/sources.json): citation ledger.
 - [`tools/verify_playbook.py`](tools/verify_playbook.py): citation and local-link checks.
 
@@ -404,3 +506,37 @@ python3 tools/verify_playbook.py
 - [[26]](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) Anthropic Effective Harnesses for Long-Running Agents
 - [[27]](https://bun.com/docs/pm/cli/install) Bun Install and Minimum Release Age
 - [[28]](https://bun.com/docs/pm/lifecycle) Bun Lifecycle Scripts
+- [[29]](https://arxiv.org/html/2606.01522v2) *Type-Error Ablation and AI Coding Agents*
+- [[30]](https://arxiv.org/pdf/2304.12269) *Enriching Source Code with Contextual Data for Code Completion Models: An Empirical Study*
+- [[31]](https://arxiv.org/pdf/2504.09246v2) *Type-Constrained Code Generation with Language Models*
+- [[32]](https://arxiv.org/html/2208.08227) *MultiPL-E: A Scalable and Extensible Approach to Benchmarking Neural Code Generation*
+- [[33]](https://arxiv.org/html/2611.10304v2) *Longtail-SWE: High-Quality SWE Tasks for Underrepresented Languages*
+- [[34]](https://www.haskell.org/) Haskell Language
+- [[35]](https://www.erlang.org/doc/system/typespec.html) Erlang Types and Function Specifications
+- [[36]](https://gleam.run/frequently-asked-questions/) Gleam Frequently Asked Questions
+- [[37]](https://arxiv.org/html/2512.08296v3) *Towards a Science of Scaling Agent Systems*
+- [[38]](https://arxiv.org/html/2603.21489v2) *Effective Strategies for Asynchronous Software Engineering Agents*
+- [[39]](https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf#page=86) *Guide to the Software Engineering Body of Knowledge, v4, Software Design*
+- [[40]](https://doi.org/10.1145/361598.361623) Parnas, *On the Criteria To Be Used in Decomposing Systems into Modules*
+- [[41]](https://alistair.cockburn.us/hexagonal-architecture) Cockburn, *Hexagonal Architecture*
+- [[42]](https://dora.dev/capabilities/loosely-coupled-teams/) DORA, *Capabilities: Loosely coupled teams*
+- [[43]](https://dora.dev/capabilities/working-in-small-batches/) DORA, *Capabilities: Working in small batches*
+- [[44]](https://martinfowler.com/articles/continuousIntegration.html) Fowler, *Continuous Integration*
+- [[45]](https://agilemanifesto.org/principles.html) *Principles behind the Agile Manifesto*
+- [[46]](https://arxiv.org/abs/2406.12952) *SWT-Bench: Testing and Validating Real-World Bug-Fixes with Code Agents*
+- [[47]](https://swtbench.com/) SWT-Bench Official Leaderboard
+- [[48]](https://github.com/kunchenguid/programbench-bench/blob/main/blog/does-tdd-help-coding-agents/index.md) *Does TDD Help Coding Agents? (ProgramBench)*
+- [[49]](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html) Böckeler, *TDD inside the agent loop*
+- [[50]](https://arxiv.org/html/2410.00752v2) *TestGenEval: A Real World Unit Test Generation and Test Completion Benchmark*
+- [[51]](https://arxiv.org/html/2605.18004) *SWEPatchTest: A Benchmark for Evaluating Generated Tests Against Both Correct and Incorrect Patches*
+- [[52]](https://arxiv.org/html/2501.10711v4) *How2Bench: Evaluating Code Generation Benchmarks*
+- [[53]](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified) OpenAI, *Why we no longer evaluate SWE-bench Verified*
+- [[54]](https://livecodebench.github.io/) *LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code*
+- [[55]](https://arxiv.org/html/2610.12289) *TestPrism: Evaluating LLM-Generated Tests Across Multiple Implementations*
+- [[56]](https://arxiv.org/abs/2510.23761) *TDFlow: Agentic Workflows for Test Driven Development*
+- [[57]](https://arxiv.org/abs/2603.17973) *TDAD: Test-Driven Agentic Development — Reducing Code Regressions in AI Coding Agents via Graph-Based Impact Analysis*
+- [[58]](https://arxiv.org/abs/2602.07900) *Rethinking the Value of Agent-Generated Tests for LLM-Based Software Engineering Agents*
+- [[59]](https://arxiv.org/abs/2606.18168) *All Smoke, No Alarm: Oracle Signals in Agent-Authored Test Code*
+- [[60]](https://danluu.com/agentic-testing/) Luu, *How well do agents use test/verification techniques?*
+- [[61]](https://stack72.dev/your-agent-written-tests-arent-real-tests/) Stack, *Your agent-written tests aren't real tests*
+- [[62]](https://www.codecentric.de/en/knowledge-hub/blog/exact-coding-with-ai) *EXACT Coding: AI-powered development with a focus on quality*

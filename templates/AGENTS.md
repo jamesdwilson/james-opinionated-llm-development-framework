@@ -47,8 +47,13 @@ Missing authorization, unavailable tooling, or an unexecuted required role is `b
 - Keep optional-tool and criterion-specific blockers scoped. A missing Midscene integration is not a reason to stop independent acceptance; actual failures, refusals and protected-action permissions still apply.
 - Distinguish measured research, stakeholder intent, field experience, assumptions and chosen engineering policy. Do not invent research support for a practical rule.
 - Identify consequential ambiguity and seek clarification from the responsible authority.
-- Use RED, GREEN, REFACTOR for changed behaviour.
-- Use a verified characterisation baseline for behaviour-preserving work.
+- Keep related behaviour together and make external dependencies explicit. Use the smallest existing test or preview that exercises the production feature independently; integrate a working slice with its real dependencies early. A blocked shell change holds only work that needs it; respect any explicit hold on the feature itself. Verify real navigation, permissions and persistence separately where applicable.
+- Keep independent development moving while commits, pushes, PR updates and ticket updates run through supported background workflows. Capture ticket-linked stable checkpoints; serialise Git writes in each checkout. A background committer must use an isolated immutable snapshot, never another writer's changing tree or index.
+- Bind checks and review to the exact commit. Keep failed pushes visibly unpublished and retry safely without losing newer work. Preserve all commit, integration, release and hold requirements; claim background delivery only after the adoption checks pass.
+- Plan the small design and affected checks before editing, and write down the expected observable result before running checks.
+- For a human- or reviewer-owned specification, use RED, GREEN, REFACTOR (or a verified characterisation baseline for behaviour-preserving work).
+- In an autonomous loop, implement the smallest coherent slice and prove each new check fails on a wrong expectation or pre-change behaviour before trusting its green.
+- Treat agent-written tests as specifications and a map, not independent proof. Base release claims on expectations outside the implementation loop: protected suites, external contracts, reviewed examples and production-build journeys.
 - Keep deterministic checks responsible for computable behaviour.
 - Keep Midscene within its declared visual questions and validation status.
 - Use synthetic data and isolation for diagnostic exercises. Honour both opt-out variables and never activate uploads merely by adopting the framework.

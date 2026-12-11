@@ -1,6 +1,6 @@
 # BDD journey catalogue template
 
-Use rules, examples, and questions to clarify the affected requirements.
+Use rules, examples, expected results, and questions to clarify the affected requirements. State each expected observable result before running the check, so the result is compared against a prediction rather than whatever the implementation prints.
 
 ## J01: `<short stakeholder goal>`
 
@@ -39,7 +39,7 @@ Use rules, examples, and questions to clarify the affected requirements.
 
 ### Evidence links
 
-- TDD or deterministic checks: `<IDs>`
+- Deterministic checks (and RED or negative-check baseline where used): `<IDs>`
 - Playwright journey: `<ID or N/A>`
 - Midscene question: `<ID, validation status, or N/A>`
 - Diagnostics and recovery exercise: `<ID or N/A; include disclosure and opt-out journeys>`

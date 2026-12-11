@@ -52,7 +52,7 @@ Use this cycle:
 
 ```mermaid
 flowchart LR
-    A["one requested behaviour"] --> B["focused failing check"]
+    A["one requested behaviour"] --> B["expected result +<br/>focused failing check"]
     B --> C["small native change"] --> D["affected checks"]
     D --> E["candidate boundary:<br/>required suite + real journey"]
     E --> F["one bounded review<br/>and honest handoff"]

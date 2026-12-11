@@ -7,8 +7,9 @@ Two ideas, kept separate:
   environment and demonstrated scope. Configuration inspection alone cannot
   establish readiness, and readiness does not establish adequate test coverage.
 - **Change checks:** does this exact change meet the ticket, respect the brief
-  and support the intended goal? BDD, TDD, browser journeys and review supply
-  the evidence. A green existing suite does not automatically answer that question.
+  and support the intended goal? BDD, test-guided implementation, browser journeys
+  and review supply the evidence. A green existing suite does not automatically
+  answer that question.
 
 Kept's retained record attributes local acceptance to candidate `150b7c9`,
 November 2026: 334 web tests,
@@ -240,9 +241,9 @@ The generator is a starting point, not native-runner discovery:
   merely to satisfy a generated default. Review the requirements installation
   command for lock/hash and build-hook policy before any nonempty installation.
 - Go build assumes `./cmd/server`; adapt to the existing application entrypoint.
-- Vite uses the project's `test` script and `vite build`; `tsconfig.json` adds
-  TypeScript checks. Nonstandard TypeScript configurations need an explicit
-  native typecheck command. Root Vite is reported as `.`.
+- `verify` checks the Bun-owned root package (Vite not required) and the recognised Vite package if independently Bun-owned. In each owner, lock `oxfmt`, `oxlint` and, when `tsconfig.json` exists, Microsoft's `@typescript/native-preview`. After frozen installation the scaffold calls `./node_modules/.bin/oxfmt --check ./src`, `./node_modules/.bin/oxlint --deny-warnings ./src` and, for that TS project, `./node_modules/.bin/tsgo --noEmit -p tsconfig.json`. Missing local binaries fail; there is no global, package-script or download fallback. A lock marker alone does not prove installed dependency provenance. Use a clean frozen install rather than copied `node_modules`.
+- `./src` is a starter scope, not source discovery. Review it before execution: include owned sources, tests and root files as applicable; exclude build output, generated sources and nested package owners. Review TS includes/references too: a solution config may need explicit no-emit checks for its leaf projects. Do not create a tsconfig just to check plain JS. Other layouts, workspaces and established equivalents need a reviewed native plan.
+- Vite retains the project's `test` script, `vite build` and (for `tsconfig.json`) `tsc -b` build compatibility. No-emit diagnostics do not replace emit or the behavioral suite. For non-Vite packages map the native test and build explicitly. Root Vite is reported as `.`.
 - Bun installation requires a real `bun.lock` produced by the project's normal
   dependency-resolution workflow. Do not fabricate one. Rust requires Cargo and
   its lockfile; missing toolchains are untested scope, not a passed path.
